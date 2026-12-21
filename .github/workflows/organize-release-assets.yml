@@ -156,7 +156,12 @@ jobs:
           git add screenshots README.md
           if ! git diff --cached --quiet; then
             git commit -m "docs: move release screenshots into README gallery"
-            git push
+            # Another update may have reached main while this release was being made.
+            for attempt in 1 2 3 4; do
+              git push && break
+              sleep $((attempt * 5))
+              git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)"
+            done
           fi
 
       - name: Replace release notes and remove non-installation assets

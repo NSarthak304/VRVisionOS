@@ -101,7 +101,7 @@
     <string name="set_smoothing">Pointer smoothing</string>
     <string name="set_long_press">Long press time</string>
     <string name="set_seconds">%1$.1f seconds</string>
-    <string name="set_show_hands">Show the hand outline</string>
+    <string name="set_show_hands">Show fingertip pointers</string>
     <string name="set_palm">Open hand shortcuts</string>
     <string name="set_air_input">Mouse, keyboard and game controller</string>
     <string name="set_sound">Sound and vibration</string>

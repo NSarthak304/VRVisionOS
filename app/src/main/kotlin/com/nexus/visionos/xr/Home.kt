@@ -41,7 +41,7 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         listOf(
             listOf(app(AppType.TASKS), app(AppType.CALENDAR), app(AppType.WEATHER), app(AppType.PAINT), app(AppType.NATIVE_APPS)),
             listOf(app(AppType.CONVERTER), app(AppType.GAMES), app(AppType.VOICE), app(AppType.KEYBOARD)),
-            listOf(app(AppType.TUTORIAL), app(AppType.PRACTICE), app(AppType.SPACES), app(AppType.CHECKUP), exit)
+            listOf(app(AppType.TUTORIAL), app(AppType.SPACES), app(AppType.CHECKUP), exit)
         )
     )
     var page = 0
@@ -213,9 +213,7 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_center, if (settings.lookAndPinch) R.string.ctl_aim_look else R.string.ctl_aim_hand, settings.lookAndPinch) {
                 settings.lookAndPinch = !settings.lookAndPinch; shell.settingsChanged()
             }
-            tile(R.drawable.ic_ui_spaces, R.string.walk_mode, settings.walkTracking) {
-                settings.walkTracking = !settings.walkTracking; shell.settingsChanged()
-            }
+            tile(R.drawable.ic_ui_spaces, modeLabel(settings.mode), settings.mode != XrSettings.MODE_SIT) { shell.nextMode(); build(); refresh() }
             tile(R.drawable.ic_ui_fit, R.string.calibrate) { shell.startCalibration() }
             val locked = shell.windowLocked(AppType.CENTER) == true
             tile(R.drawable.ic_ui_lock, if (locked) R.string.unlock_window else R.string.lock_window, locked) { shell.toggleWindowLock() }
@@ -281,7 +279,7 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         row(height = context.px(52)) { key(context.getString(R.string.photo_place)) { shell.pickPhotoPlace() } }
         row(height = context.px(56)) {
-            switchOption(R.string.walk_mode, { settings.walkTracking }) { settings.walkTracking = !settings.walkTracking }
+            option({ named(R.string.mode, modeName(context, settings.mode)) }) { shell.nextMode() }
             switchOption(R.string.heat_adapt, { settings.adaptiveHeat }) { settings.adaptiveHeat = !settings.adaptiveHeat }
         }
         row(height = context.px(56)) {
@@ -301,7 +299,7 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             switchOption(R.string.swap_sides, { settings.swapHandSides }) { settings.swapHandSides = !settings.swapHandSides }
         }
         row(height = context.px(52)) {
-            option({ context.getString(R.string.app_practice) }) { shell.open(AppType.PRACTICE) }
+            option({ named(R.string.mode, modeName(context, settings.mode)) }) { shell.nextMode() }
             switchOption(R.string.air_input, { settings.airInput }) { settings.airInput = !settings.airInput }
         }
         text(context.getString(R.string.air_input_help), 11f).alpha = 0.7f
@@ -516,6 +514,7 @@ internal fun tutorial(context: Context, shell: Shell): SpatialApp {
         practice = context.scrolling { for (i in 1..30) text("•  $i", 18f) }
         addView(FrameLayout(context).apply { addView(practice) }, LinearLayout.LayoutParams(-1, 0, 1f))
         row(height = context.px(56)) {
+            key(context.getString(R.string.app_practice), tint = 0x9CD2FF) { shell.open(AppType.PRACTICE) }
             button = key("") {
                 // Having used the tutorial stops it opening by itself; it is not the same as practising.
                 shell.settings.tutorialSeen = true
@@ -534,3 +533,12 @@ internal fun tutorial(context: Context, shell: Shell): SpatialApp {
     }
     return SpatialApp(view, stop)
 }
+
+/** Sit, Walk or Drive: how windows behave as the person moves. */
+internal fun modeLabel(mode: Int) = when (mode) {
+    XrSettings.MODE_WALK -> R.string.mode_walk
+    XrSettings.MODE_DRIVE -> R.string.mode_drive
+    else -> R.string.mode_sit
+}
+
+internal fun modeName(context: Context, mode: Int): String = context.getString(modeLabel(mode))

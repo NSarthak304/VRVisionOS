@@ -14,6 +14,14 @@ import kotlin.reflect.KProperty
 class XrSettings(context: Context) {
     private val prefs = context.getSharedPreferences("xr", Context.MODE_PRIVATE)
 
+    init {
+        // The old Walk switch becomes Walk mode.
+        if (prefs.contains("walkTracking")) {
+            prefs.edit().putInt("mode", if (prefs.getBoolean("walkTracking", false)) MODE_WALK else MODE_SIT)
+                .remove("walkTracking").apply()
+        }
+    }
+
     private inner class Bool(private val default: Boolean) {
         operator fun getValue(owner: Any?, p: KProperty<*>) = prefs.getBoolean(p.name, default)
         operator fun setValue(owner: Any?, p: KProperty<*>, v: Boolean) = prefs.edit().putBoolean(p.name, v).apply()
@@ -40,8 +48,15 @@ class XrSettings(context: Context) {
     }
 
     var passthrough by Bool(true)
-    /** ARCore position tracking, so windows stay in place while the user walks. */
-    var walkTracking by Bool(false)
+    /**
+     * How windows behave as the person moves. Sit: arranged all around. Walk: ARCore position
+     * tracking, so windows stay in place in the room. Drive: windows travel along, for passengers.
+     */
+    var mode by Number(MODE_SIT, MODE_SIT..MODE_DRIVE)
+    /** Walk mode, which is the one that uses ARCore position tracking. */
+    var walkTracking: Boolean
+        get() = mode == MODE_WALK
+        set(on) { mode = if (on) MODE_WALK else MODE_SIT }
     /** Does less work as the phone heats up. It never stops the app. */
     var adaptiveHeat by Bool(true)
     /** The assistant keeps listening after each reply until the user says goodbye. */
@@ -224,6 +239,9 @@ class XrSettings(context: Context) {
     companion object {
         /** The darkest the surroundings are made; Control Center calls this full immersion. */
         const val MAX_DIM = 0.85f
+        const val MODE_SIT = 0
+        const val MODE_WALK = 1
+        const val MODE_DRIVE = 2
     }
 
     fun gestures() = GestureConfig(

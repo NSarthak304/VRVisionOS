@@ -119,6 +119,9 @@ interface Shell {
     /** The AI service and model that answers, for example "Claude · Opus 5.5". */
     fun aiLabel(): String
     /** Moves on to the next AI model that has a key, then to the next service. */
+    /** Steps Sit, Walk, Drive. */
+    fun nextMode()
+    fun setMode(mode: Int)
     fun nextAi()
     /** Asks the AI model about the window being looked at, sending a picture of it. Null asks for a description. */
     fun askAboutWindow(question: String?)

@@ -103,6 +103,8 @@ enum class Act(val group: String, vararg val phrases: String) {
     NEXT_SCENE("view", "next scene", "change scene"),
     WALK_ON("view", "walk mode on", "start walk mode"),
     WALK_OFF("view", "walk mode off", "stop walk mode"),
+    SIT_MODE("view", "sit mode", "seated mode", "sitting mode"),
+    DRIVE_MODE("view", "drive mode", "car mode", "travel mode"),
 
     // Capture and system
     START_RECORDING("system", "start recording", "record video"),

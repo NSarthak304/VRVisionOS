@@ -339,6 +339,28 @@ class WindowManager(
         }
     }
 
+    /**
+     * Turns every window, the dock and keyboard included, by [by] radians about the viewer, as if
+     * they were carried along. Used in Drive mode, where the car's turns must not leave them behind.
+     */
+    fun turnAll(by: Float) {
+        if (by == 0f) return
+        val c = kotlin.math.cos(by)
+        val s = kotlin.math.sin(by)
+        fun turned(v: Vec3): Vec3 {
+            val ahead = -v.z
+            return Vec3(v.x * c + ahead * s, v.y, -(ahead * c - v.x * s))
+        }
+        for (i in items.indices) {
+            val w = items[i]
+            val yaw = w.yaw + by
+            items[i] = w.copy(
+                yaw = kotlin.math.atan2(kotlin.math.sin(yaw), kotlin.math.cos(yaw)),
+                anchor = viewer + turned(w.anchor - viewer), nudge = turned(w.nudge)
+            )
+        }
+    }
+
     /** Moves every window along, for when the world under them shifts. */
     fun shift(by: Vec3) {
         for (i in items.indices) items[i] = items[i].copy(anchor = items[i].anchor + by)
@@ -573,14 +595,19 @@ class WindowManager(
     }
 
     /** Lays visible windows side by side around [headYaw]. */
-    fun arrange(headYaw: Float, headPitch: Float = 0f) {
+    /**
+     * Tidies the windows into a row in front. With [around] (Sit mode) they are spread all the way
+     * round the viewer instead, further apart the fewer there are.
+     */
+    fun arrange(headYaw: Float, headPitch: Float = 0f, around: Boolean = false) {
         val eye = headPitch.coerceIn(-0.7f, 0.7f)
-        val visible = items.filter { !it.minimized && !it.app.isFixture && !it.locked }
+        val visible = items.filter { !it.minimized && !it.app.isFixture && !it.locked && it.app != AppType.KEYBOARD }
+        val step = if (around && visible.isNotEmpty()) (2 * PI.toFloat() / visible.size).coerceIn(0.68f, 1.1f) else 0.68f
         visible.forEachIndexed { i, w ->
             val slot = if (i % 2 == 0) i / 2 else -(i + 1) / 2
             replace(
                 w.copy(
-                    yaw = headYaw + slot * 0.68f, pitch = eye, distance = defaultDistance + 0.05f, scale = 1f,
+                    yaw = headYaw + slot * step, pitch = eye, distance = defaultDistance + 0.05f, scale = 1f,
                     curved = false, anchor = viewer, nudge = ORIGIN,
                     sizeAt = if (keepApparentSize) defaultDistance + 0.05f else 0f
                 )

@@ -67,7 +67,7 @@
     <string name="ctl_environment">Camera / virtual</string>
     <string name="ctl_glass">Glass quality</string>
     <string name="ctl_headset">Headset view</string>
-    <string name="ctl_hands">Hand outline</string>
+    <string name="ctl_hands">Fingertips</string>
     <string name="ctl_rotate_camera">Rotate camera 90°</string>
     <string name="ctl_lens_less">Lens −</string>
     <string name="ctl_lens_more">Lens +</string>
@@ -465,6 +465,12 @@
     <string-array name="pose_actions"><item>Off</item><item>Keyboard</item><item>Take photo</item><item>Arrange windows</item><item>Recentre</item><item>Voice control</item><item>Next place</item><item>Close window</item><item>Scroll down</item><item>Scroll up</item><item>Back</item><item>Play video</item><item>Pause video</item><item>Headset view</item><item>Home</item><item>All apps</item><item>Control Center</item><item>Android apps</item><item>Browser</item><item>Minimize window</item><item>Show desktop</item><item>Show all windows</item><item>Next window</item><item>Cinema mode</item><item>Volume up</item><item>Volume down</item><item>Mute</item><item>Scroll left</item><item>Scroll right</item><item>Lock window</item></string-array>
     <string name="six_dof">6DoF: position and direction</string>
     <string name="walk_mode">Walk mode (6DoF)</string>
+    <string name="mode">Mode</string>
+    <string name="mode_sit">Sit</string>
+    <string name="mode_walk">Walk</string>
+    <string name="mode_drive">Drive</string>
+    <string name="mode_sit_note">Sit mode: windows are spread all around you. Turn your head or chair to reach them.</string>
+    <string name="mode_drive_note">Drive mode is for passengers only. Never use it while driving. Windows now travel with you and follow when the car turns.</string>
     <string name="heat_adapt">Ease off when hot</string>
     <string name="heat_easing">hot, doing less</string>
     <string name="heat_warning">The phone is very hot. Effects are reduced. A short break out of the headset will cool it.</string>

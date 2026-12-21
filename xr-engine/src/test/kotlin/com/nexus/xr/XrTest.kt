@@ -1897,4 +1897,23 @@ class XrTest {
         h.clear()
         assertTrue(h.entries.isEmpty())
     }
+
+    @Test fun sitModeSpreadsWindowsAllAroundAndDriveModeCarriesThemAlong() {
+        val wm = WindowManager()
+        for (app in listOf(AppType.NOTES, AppType.BROWSER, AppType.CLOCK, AppType.TASKS, AppType.CALENDAR, AppType.WEATHER)) wm.open(app, 0f)
+        wm.arrange(0f, around = true)
+        val yaws = wm.windows.map { it.yaw }.sorted()
+        assertTrue(yaws.last() - yaws.first() > 3f) // well beyond a row in front
+        val before = wm.windows.map { it.center }
+        wm.turnAll(0.5f)
+        wm.windows.zip(before).forEach { (w, old) ->
+            assertEquals(old.length, w.center.length, 1e-4f)
+        }
+        val first = wm.windows.first()
+        assertEquals(kotlin.math.atan2(first.center.x, -first.center.z), first.yaw, 1e-4f)
+        wm.turnAll(-0.5f)
+        wm.windows.zip(before).forEach { (w, old) -> assertEquals(old.x, w.center.x, 1e-4f); assertEquals(old.z, w.center.z, 1e-4f) }
+        assertEquals(VoiceCommand.Do(Act.DRIVE_MODE), VoiceCommands().parse("drive mode"))
+        assertEquals(VoiceCommand.Do(Act.SIT_MODE), VoiceCommands().parse("sit mode"))
+    }
 }

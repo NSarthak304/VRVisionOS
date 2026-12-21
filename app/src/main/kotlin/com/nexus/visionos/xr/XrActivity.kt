@@ -982,6 +982,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             if (settings.recordMinutes > 0 && seconds >= settings.recordMinutes * 60L) stopRecording()
         }
         showListening()
+        followInDrive(now)
         settleStart(now)
         playAmbience()
 
@@ -3153,8 +3154,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.HEADSET_OFF -> stereo = false
             Act.CAMERA_VIEW -> { settings.passthrough = true; settingsChanged() }
             Act.VIRTUAL_VIEW -> { settings.passthrough = false; settingsChanged() }
-            Act.WALK_ON -> { settings.walkTracking = true; settingsChanged() }
-            Act.WALK_OFF -> { settings.walkTracking = false; settingsChanged() }
+            Act.WALK_ON -> setMode(XrSettings.MODE_WALK)
+            Act.WALK_OFF, Act.SIT_MODE -> setMode(XrSettings.MODE_SIT)
+            Act.DRIVE_MODE -> setMode(XrSettings.MODE_DRIVE)
             Act.NEXT_SCENE -> { settings.scene = Places.next(this, settings.scene); settings.passthrough = false; settingsChanged() }
             Act.START_RECORDING -> { if (recording != null) return false; toggleRecording(); return recording != null }
             Act.STOP_RECORDING -> { if (recording == null) return false; toggleRecording() }
@@ -3317,7 +3319,43 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     override fun arrange() {
         val look = look()
-        windows.arrange(yawOf(look), pitchOf(look))
+        windows.arrange(yawOf(look), pitchOf(look), around = settings.mode == XrSettings.MODE_SIT)
+    }
+
+    override fun nextMode() = setMode((settings.mode + 1) % 3)
+
+    override fun setMode(mode: Int) {
+        if (mode == settings.mode) return say(getString(modeLabel(mode)))
+        settings.mode = mode
+        driveCenter = Float.NaN
+        settingsChanged()
+        when (mode) {
+            XrSettings.MODE_SIT -> { arrange(); say(getString(R.string.mode_sit_note), 6000) }
+            XrSettings.MODE_DRIVE -> say(getString(R.string.mode_drive_note), 9000)
+            // Walk mode says its own safety note when tracking starts.
+        }
+    }
+
+    /** Where the windows face in Drive mode; NaN until the first frame there. */
+    private var driveCenter = Float.NaN
+    private var driveAt = 0L
+
+    /**
+     * Drive mode: the windows follow the way the person faces, lazily, so a turning car does not
+     * leave them behind. Small glances stay free; only the part of a turn beyond that is followed.
+     */
+    private fun followInDrive(now: Long) {
+        if (settings.mode != XrSettings.MODE_DRIVE || !placed) { driveCenter = Float.NaN; return }
+        val yaw = yawOf(look())
+        if (driveCenter.isNaN()) { driveCenter = yaw; driveAt = now; return }
+        val dt = (now - driveAt).coerceIn(0L, 100L) / 1000f
+        driveAt = now
+        val diff = kotlin.math.atan2(kotlin.math.sin(yaw - driveCenter), kotlin.math.cos(yaw - driveCenter))
+        val over = kotlin.math.abs(diff) - DRIVE_FREE
+        if (over <= 0f) return
+        val move = kotlin.math.sign(diff) * over * minOf(1f, dt * DRIVE_RATE)
+        windows.turnAll(move)
+        driveCenter += move
     }
 
     override fun toggleHeadset() { stereo = !stereo }
@@ -3459,6 +3497,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val AUTOSAVE_MS = 2000L
         private val WAKE_WORDS = setOf("arise", "nexus")
         private const val CINEMA_DIM = 0.7f
+        /** Drive mode: how far, in radians, the view can turn before the windows follow. */
+        private const val DRIVE_FREE = 0.3f
+        private const val DRIVE_RATE = 2.5f
         private const val SETTLE_MS = 1500L
         private const val STILL_MS = 1500L
         private const val MAX_SETTLE_MS = 10_000L

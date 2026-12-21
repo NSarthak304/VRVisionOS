@@ -221,7 +221,7 @@ class XrRenderer(
     private val viewProjection = FloatArray(16)
     private val quad = floats((SEGMENTS + 1) * 2 * 5)
     private val hull = floats(4096)
-    private val lines = floats(2 * 2 * 32)
+    private val fan = floats(2 * (DISC_SEGMENTS + 2))
 
     private val glExecutor = Executor { view.queueEvent(it) }
 
@@ -568,7 +568,7 @@ class XrRenderer(
 
         if (s.occlusion && s.passthrough && hasCameraPicture) drawHandOcclusion(s, aspect)
         glEnable(GL_BLEND)
-        drawHands(s)
+        drawHands(s, aspect)
 
         if (s.intro < 1f) drawIntro(s)
         drawMessages(s, q, aspect, eyeOffset)
@@ -808,22 +808,46 @@ class XrRenderer(
         glDisableVertexAttribArray(position)
     }
 
-    private fun drawHands(s: Scene) {
+    /**
+     * Fingertip pointers instead of a line drawing of the hand: a bright ring on the index tip, which
+     * aims and presses, a dot on the thumb, and small dots on the other tips. The two main ones glow
+     * and grow when the fingers pinch.
+     */
+    private fun drawHands(s: Scene, aspect: Float) {
         if (s.hands.isEmpty()) return
         flatProgram.use()
-        flatProgram.set("uColor", 0.35f, 0.75f, 0.85f, 0.7f)
+        val position = flatProgram.attribute("aPosition")
+        glEnableVertexAttribArray(position)
         for (hand in s.hands) {
             if (hand.size < 21) continue
-            lines.clear()
-            for ((a, b) in BONES) for (i in intArrayOf(a, b)) lines.put(hand[i].x * 2 - 1).put(1 - hand[i].y * 2)
-            lines.flip()
-            val position = flatProgram.attribute("aPosition")
-            glEnableVertexAttribArray(position)
-            glVertexAttribPointer(position, 2, GL_FLOAT, false, 0, lines)
-            glLineWidth(3f)
-            glDrawArrays(GL_LINES, 0, BONES.size * 2)
-            glDisableVertexAttribArray(position)
+            val pinch = kotlin.math.hypot(hand[4].x - hand[8].x, hand[4].y - hand[8].y)
+            val pinched = pinch < PINCH_NEAR
+            for (tip in TIPS) {
+                val main = tip == 8 || tip == 4
+                val r = when (tip) { 8 -> 0.03f; 4 -> 0.022f; else -> 0.012f } * if (pinched && main) 1.25f else 1f
+                val x = hand[tip].x * 2 - 1
+                val y = 1 - hand[tip].y * 2
+                // Soft halo, then a white ring, then the coloured centre; colours are premultiplied.
+                if (main) disc(position, x, y, r * 1.7f, aspect, 0.10f, 0.22f, 0.30f, if (pinched) 0.45f else 0.28f)
+                disc(position, x, y, r, aspect, 0.92f, 0.95f, 1f, 0.92f)
+                val c = if (pinched && main) floatArrayOf(0.55f, 0.95f, 1f) else floatArrayOf(0.30f, 0.62f, 0.95f)
+                disc(position, x, y, r * 0.62f, aspect, c[0], c[1], c[2], 1f)
+            }
         }
+        glDisableVertexAttribArray(position)
+    }
+
+    private fun disc(position: Int, x: Float, y: Float, radius: Float, aspect: Float, r: Float, g: Float, b: Float, a: Float) {
+        flatProgram.set("uColor", r, g, b, a)
+        fan.clear()
+        fan.put(x).put(y)
+        for (i in 0..DISC_SEGMENTS) {
+            val angle = (i * 2 * Math.PI / DISC_SEGMENTS).toFloat()
+            fan.put(x + kotlin.math.cos(angle) * radius / aspect).put(y + kotlin.math.sin(angle) * radius)
+        }
+        fan.flip()
+        glVertexAttribPointer(position, 2, GL_FLOAT, false, 0, fan)
+        glDrawArrays(GL_TRIANGLE_FAN, 0, DISC_SEGMENTS + 2)
     }
 
     /** A rectangle in window coordinates; curved windows are split into a strip that follows the arc. */
@@ -950,6 +974,10 @@ class XrRenderer(
         /** The widest message as a share of one eye's view. */
         const val MESSAGE_SHARE = 0.62f
         val PALM = listOf(Triple(0, 1, 5), Triple(0, 5, 9), Triple(0, 9, 13), Triple(0, 13, 17), Triple(1, 2, 5))
+        val TIPS = intArrayOf(20, 16, 12, 4, 8)
+        const val DISC_SEGMENTS = 20
+        /** Thumb and index tips closer than this share of the picture count as pinched, for the glow only. */
+        const val PINCH_NEAR = 0.05f
         val BONES = listOf(
             0 to 1, 1 to 2, 2 to 3, 3 to 4, 0 to 5, 5 to 6, 6 to 7, 7 to 8, 5 to 9, 9 to 10, 10 to 11, 11 to 12,
             9 to 13, 13 to 14, 14 to 15, 15 to 16, 13 to 17, 17 to 18, 18 to 19, 19 to 20, 0 to 17

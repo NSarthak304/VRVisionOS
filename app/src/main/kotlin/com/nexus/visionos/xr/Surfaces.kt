@@ -108,7 +108,7 @@ class SpatialSurface(
     private var hovered: View? = null
     private val trail = ArrayDeque<Triple<Long, Float, Float>>()
 
-    val handOnlyShowing get() = app?.handOnly?.invoke() == true
+    val handOnlyShowing get() = sheet != null || app?.handOnly?.invoke() == true
 
     /** What the latest press began on, if it can be dragged out. Kept after the press ends, for the drop. */
     var dragItem: DragItem? = null
@@ -340,10 +340,81 @@ class SpatialSurface(
         hint = null
     }
 
+    private var sheet: View? = null
+
+    /** A centred glass card over the app with a question and two buttons. [answer] gets true for [yes]. */
+    fun showSheet(message: String, yes: String, no: String, answer: (Boolean) -> Unit) {
+        val host = root as? ViewGroup ?: return
+        hideSheet()
+        val context = host.context
+        lateinit var card: View
+        fun close(result: Boolean) { hideSheet(); answer(result) }
+        val shade = android.widget.FrameLayout(context).apply {
+            setBackgroundColor(0x66000000)
+            isClickable = true // presses outside the card do not reach the app underneath
+        }
+        card = context.vertical {
+            background = LiquidGlass(radius = context.px(26).toFloat())
+            setPadding(context.px(18), context.px(16), context.px(18), context.px(12))
+            text(message, 16f).gravity = android.view.Gravity.CENTER
+            row(height = context.px(52)) {
+                key(no) { close(false) }
+                // A spoken or AI-chosen click must not answer for the person.
+                key(yes, 1f, 0x5AB0FF) { close(true) }.tag = HAND_ONLY
+            }
+        }
+        shade.addView(card, android.widget.FrameLayout.LayoutParams(
+            (width * 0.78f).toInt(), -2, android.view.Gravity.CENTER
+        ))
+        host.addView(shade, ViewGroup.LayoutParams(-1, -1))
+        if (Motion.level == 0) {
+            card.scaleX = 0.92f; card.scaleY = 0.92f; card.alpha = 0f
+            card.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(160).start()
+        }
+        sheet = shade
+    }
+
+    fun hideSheet() {
+        val shown = sheet ?: return
+        sheet = null
+        (shown.parent as? ViewGroup)?.removeView(shown)
+    }
+
+    private var brackets: BracketDrawable? = null
+
+    /**
+     * Corner brackets around the control being looked at, filling with the look-to-select timer.
+     * Called every frame for the window in view; [on] false takes them away.
+     */
+    fun focusBrackets(progress: Float, on: Boolean) {
+        val target = hovered
+        val overlay = (root as? ViewGroup)?.overlay
+        if (!on || target == null || overlay == null) { clearBrackets(); return }
+        val mark = brackets ?: BracketDrawable(target.resources.displayMetrics.density).also {
+            overlay.add(it)
+            brackets = it
+        }
+        val at = IntArray(2).also(target::getLocationInWindow)
+        val pad = (4 * target.resources.displayMetrics.density).toInt()
+        val left = at[0] - pad
+        val top = at[1] - pad
+        if (mark.bounds.left != left || mark.bounds.top != top || mark.bounds.width() != target.width + pad * 2) {
+            mark.setBounds(left, top, left + target.width + pad * 2, top + target.height + pad * 2)
+            mark.invalidateSelf()
+        }
+        mark.progress = progress
+    }
+
+    private fun clearBrackets() {
+        brackets?.let { (root as? ViewGroup)?.overlay?.remove(it) }
+        brackets = null
+    }
+
     private fun show(next: View?) {
         if (next === hovered) return
         root?.removeCallbacks(showHint)
         clearHint()
+        clearBrackets()
         if (next?.getTag(com.nexus.visionos.R.id.look_hint) != null) root?.postDelayed(showHint, HINT_DELAY_MS)
         hovered?.let { old ->
             old.isHovered = false

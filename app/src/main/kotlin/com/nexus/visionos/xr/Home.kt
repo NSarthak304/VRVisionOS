@@ -258,6 +258,18 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
     }
     fun onOff(value: Boolean) = context.getString(if (value) R.string.on else R.string.off)
     fun named(id: Int, value: String) = context.getString(id) + ": " + value
+    /** An on/off setting: its name with a visionOS-style switch that slides when it changes. */
+    fun LinearLayout.switchOption(label: Int, value: () -> Boolean, action: () -> Unit) {
+        val knob = SwitchDrawable(context.resources.displayMetrics.density, value())
+        val button = key(context.getString(label)) { action(); shell.settingsChanged(); refresh() }
+        button.contentDescription = named(label, onOff(value()))
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, knob, null)
+        button.compoundDrawablePadding = context.px(6)
+        refreshers += {
+            knob.set(value())
+            button.contentDescription = named(label, onOff(value()))
+        }
+    }
     fun choice(id: Int, index: Int) = context.resources.getStringArray(id)[index]
     val view = context.scrolling {
         status = text(size = 12f)
@@ -269,12 +281,12 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         row(height = context.px(52)) { key(context.getString(R.string.photo_place)) { shell.pickPhotoPlace() } }
         row(height = context.px(56)) {
-            option({ named(R.string.walk_mode, onOff(settings.walkTracking)) }) { settings.walkTracking = !settings.walkTracking }
-            option({ named(R.string.heat_adapt, onOff(settings.adaptiveHeat)) }) { settings.adaptiveHeat = !settings.adaptiveHeat }
+            switchOption(R.string.walk_mode, { settings.walkTracking }) { settings.walkTracking = !settings.walkTracking }
+            switchOption(R.string.heat_adapt, { settings.adaptiveHeat }) { settings.adaptiveHeat = !settings.adaptiveHeat }
         }
         row(height = context.px(56)) {
-            option({ named(R.string.ctl_hands, onOff(settings.showHands)) }) { settings.showHands = !settings.showHands }
-            option({ named(R.string.occlusion, onOff(settings.occlusion)) }) { settings.occlusion = !settings.occlusion }
+            switchOption(R.string.ctl_hands, { settings.showHands }) { settings.showHands = !settings.showHands }
+            switchOption(R.string.occlusion, { settings.occlusion }) { settings.occlusion = !settings.occlusion }
             option({ context.getString(R.string.cinema) }) { shell.toggleCinema() }
         }
         heading(R.string.section_hands)
@@ -286,11 +298,11 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         row(height = context.px(56)) {
             option({ named(R.string.smoothing, choice(R.array.smoothing_levels, settings.smoothing)) }) { settings.smoothing = (settings.smoothing + 1) % 3 }
             option({ context.getString(R.string.calibrate) }) { shell.startCalibration() }
-            option({ named(R.string.swap_sides, onOff(settings.swapHandSides)) }) { settings.swapHandSides = !settings.swapHandSides }
+            switchOption(R.string.swap_sides, { settings.swapHandSides }) { settings.swapHandSides = !settings.swapHandSides }
         }
         row(height = context.px(52)) {
             option({ context.getString(R.string.app_practice) }) { shell.open(AppType.PRACTICE) }
-            option({ named(R.string.air_input, onOff(settings.airInput)) }) { settings.airInput = !settings.airInput }
+            switchOption(R.string.air_input, { settings.airInput }) { settings.airInput = !settings.airInput }
         }
         text(context.getString(R.string.air_input_help), 11f).alpha = 0.7f
         heading(R.string.section_headset)
@@ -301,32 +313,36 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ context.getString(R.string.ctl_rotate_camera) }) { settings.cameraTurns = (settings.cameraTurns + 1) % 4 }
         }
         row(height = context.px(52)) {
-            option({ named(R.string.headset_tap, onOff(settings.headsetTap)) }) { settings.headsetTap = !settings.headsetTap }
-            option({ named(R.string.dwell_select, onOff(settings.dwellSelect)) }) { settings.dwellSelect = !settings.dwellSelect }
+            switchOption(R.string.headset_tap, { settings.headsetTap }) { settings.headsetTap = !settings.headsetTap }
+            switchOption(R.string.dwell_select, { settings.dwellSelect }) { settings.dwellSelect = !settings.dwellSelect }
         }
         row(height = context.px(52)) {
-            option({ named(R.string.vr_remote, onOff(settings.vrRemote)) }) { settings.vrRemote = !settings.vrRemote }
-            option({ named(R.string.gaze_keyboard, onOff(settings.gazeKeyboard)) }) { settings.gazeKeyboard = !settings.gazeKeyboard }
-            option({ named(R.string.floating_home, onOff(settings.floatingHome)) }) { settings.floatingHome = !settings.floatingHome }
+            switchOption(R.string.vr_remote, { settings.vrRemote }) { settings.vrRemote = !settings.vrRemote }
+            switchOption(R.string.gaze_keyboard, { settings.gazeKeyboard }) { settings.gazeKeyboard = !settings.gazeKeyboard }
+            switchOption(R.string.floating_home, { settings.floatingHome }) { settings.floatingHome = !settings.floatingHome }
         }
         row(height = context.px(52)) {
-            option({ named(R.string.hold_to_talk, onOff(settings.holdToTalk)) }) { settings.holdToTalk = !settings.holdToTalk }
-            option({ named(R.string.tidy_dictation, onOff(settings.tidyDictation)) }) { settings.tidyDictation = !settings.tidyDictation }
-            option({ named(R.string.speak_ai, onOff(settings.speakAi)) }) { settings.speakAi = !settings.speakAi }
+            switchOption(R.string.hold_to_talk, { settings.holdToTalk }) { settings.holdToTalk = !settings.holdToTalk }
+            switchOption(R.string.tidy_dictation, { settings.tidyDictation }) { settings.tidyDictation = !settings.tidyDictation }
+            switchOption(R.string.speak_ai, { settings.speakAi }) { settings.speakAi = !settings.speakAi }
+        }
+        row(height = context.px(52)) {
+            switchOption(R.string.focus_brackets, { settings.focusBrackets }) { settings.focusBrackets = !settings.focusBrackets }
+            switchOption(R.string.confirm_sheets, { settings.confirmSheets }) { settings.confirmSheets = !settings.confirmSheets }
         }
         text(context.getString(R.string.vr_remote_help), 11f).alpha = 0.7f
         row(height = context.px(52)) {
-            option({ named(R.string.headset_look_pinch, onOff(settings.headsetLookPinch)) }) { settings.headsetLookPinch = !settings.headsetLookPinch }
-            option({ named(R.string.pinch_ring, onOff(settings.pinchRing)) }) { settings.pinchRing = !settings.pinchRing }
-            option({ named(R.string.pinch_home, onOff(settings.pinchHome)) }) { settings.pinchHome = !settings.pinchHome }
+            switchOption(R.string.headset_look_pinch, { settings.headsetLookPinch }) { settings.headsetLookPinch = !settings.headsetLookPinch }
+            switchOption(R.string.pinch_ring, { settings.pinchRing }) { settings.pinchRing = !settings.pinchRing }
+            switchOption(R.string.pinch_home, { settings.pinchHome }) { settings.pinchHome = !settings.pinchHome }
         }
         row(height = context.px(46)) {
-            option({ named(R.string.torch, onOff(shell.isTorch())) }) { shell.toggleTorch() }
-            option({ named(R.string.compact_bars, onOff(settings.compactBars)) }) { settings.compactBars = !settings.compactBars }
+            switchOption(R.string.torch, { shell.isTorch() }) { shell.toggleTorch() }
+            switchOption(R.string.compact_bars, { settings.compactBars }) { settings.compactBars = !settings.compactBars }
         }
         row(height = context.px(46)) {
-            option({ named(R.string.title_strips, onOff(!settings.noTitleStrip)) }) { settings.noTitleStrip = !settings.noTitleStrip }
-            option({ named(R.string.hide_corners, onOff(settings.hideCorners)) }) { settings.hideCorners = !settings.hideCorners }
+            switchOption(R.string.title_strips, { !settings.noTitleStrip }) { settings.noTitleStrip = !settings.noTitleStrip }
+            switchOption(R.string.hide_corners, { settings.hideCorners }) { settings.hideCorners = !settings.hideCorners }
         }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {
@@ -344,25 +360,25 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         heading(R.string.app_voice)
         row(height = context.px(56)) {
             option({ context.getString(if (shell.isListening()) R.string.voice_stop else R.string.voice_start) }) { shell.toggleVoiceControl() }
-            option({ named(R.string.voice_auto, onOff(settings.voiceAutoStart)) }) { settings.voiceAutoStart = !settings.voiceAutoStart }
+            switchOption(R.string.voice_auto, { settings.voiceAutoStart }) { settings.voiceAutoStart = !settings.voiceAutoStart }
             option({ named(R.string.voice_language, choice(R.array.voice_languages, settings.voiceLanguage)) }) { settings.voiceLanguage = (settings.voiceLanguage + 1) % 3 }
         }
         row(height = context.px(56)) {
-            option({ named(R.string.voice_offline_only, onOff(settings.voiceOfflineOnly)) }) { settings.voiceOfflineOnly = !settings.voiceOfflineOnly }
-            option({ named(R.string.voice_wake, onOff(settings.wakeWord)) }) { settings.wakeWord = !settings.wakeWord }
-            option({ named(R.string.voice_ai, onOff(settings.voiceAi)) }) { settings.voiceAi = !settings.voiceAi }
+            switchOption(R.string.voice_offline_only, { settings.voiceOfflineOnly }) { settings.voiceOfflineOnly = !settings.voiceOfflineOnly }
+            switchOption(R.string.voice_wake, { settings.wakeWord }) { settings.wakeWord = !settings.wakeWord }
+            switchOption(R.string.voice_ai, { settings.voiceAi }) { settings.voiceAi = !settings.voiceAi }
         }
         text(context.getString(R.string.voice_privacy), 11f).alpha = 0.7f
         row(height = context.px(46)) { option({ context.getString(R.string.voice_command_list) }) { shell.open(AppType.VOICE) } }
         heading(R.string.section_windows)
         row(height = context.px(56)) {
-            option({ named(R.string.free_resize, onOff(settings.freeResize)) }) { settings.freeResize = !settings.freeResize }
-            option({ named(R.string.palm_shortcuts, onOff(settings.palmShortcuts)) }) { settings.palmShortcuts = !settings.palmShortcuts }
-            option({ named(R.string.status_line, onOff(settings.showStatus)) }) { settings.showStatus = !settings.showStatus }
+            switchOption(R.string.free_resize, { settings.freeResize }) { settings.freeResize = !settings.freeResize }
+            switchOption(R.string.palm_shortcuts, { settings.palmShortcuts }) { settings.palmShortcuts = !settings.palmShortcuts }
+            switchOption(R.string.status_line, { settings.showStatus }) { settings.showStatus = !settings.showStatus }
         }
         row(height = context.px(56)) {
-            option({ named(R.string.reduce_motion, onOff(settings.reduceMotion)) }) { settings.reduceMotion = !settings.reduceMotion }
-            option({ named(R.string.keep_size, onOff(settings.keepApparentSize)) }) { settings.keepApparentSize = !settings.keepApparentSize }
+            switchOption(R.string.reduce_motion, { settings.reduceMotion }) { settings.reduceMotion = !settings.reduceMotion }
+            switchOption(R.string.keep_size, { settings.keepApparentSize }) { settings.keepApparentSize = !settings.keepApparentSize }
         }
         stepper({ named(R.string.window_distance, "%.2f m".format(settings.windowDistance)) }, { settings.windowDistance -= 0.15f }, { settings.windowDistance += 0.15f })
         stepper({ named(R.string.text_size, "%.0f%%".format(settings.textScale * 100)) }, { settings.textScale -= 0.05f }, { settings.textScale += 0.05f })
@@ -370,7 +386,7 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         stepper({ named(R.string.long_press_time, "%.2f s".format(settings.longPressMs / 1000f)) }, { settings.longPressMs -= 250 }, { settings.longPressMs += 250 })
         text(context.getString(R.string.size_buttons_note), 11f).alpha = 0.7f
         row(height = context.px(56)) {
-            option({ named(R.string.gpu_tracking, onOff(settings.gpuTracking)) }) {
+            switchOption(R.string.gpu_tracking, { settings.gpuTracking }) {
                 settings.gpuTracking = !settings.gpuTracking
                 status.text = context.getString(R.string.restart_needed)
             }
@@ -378,12 +394,12 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         heading(R.string.app_browser)
         row(height = context.px(56)) {
             option({ named(R.string.search_engine, searchEngineName(settings.searchEngine)) }) { settings.searchEngine = (settings.searchEngine + 1) % 4 }
-            option({ named(R.string.restore_tabs, onOff(settings.restoreTabs)) }) { settings.restoreTabs = !settings.restoreTabs }
-            option({ named(R.string.save_history, onOff(settings.saveHistory)) }) { settings.saveHistory = !settings.saveHistory }
+            switchOption(R.string.restore_tabs, { settings.restoreTabs }) { settings.restoreTabs = !settings.restoreTabs }
+            switchOption(R.string.save_history, { settings.saveHistory }) { settings.saveHistory = !settings.saveHistory }
         }
         row(height = context.px(56)) {
-            option({ named(R.string.desktop_sites, onOff(settings.desktopSites)) }) { settings.desktopSites = !settings.desktopSites }
-            option({ named(R.string.third_party_cookies, onOff(settings.thirdPartyCookies)) }) { settings.thirdPartyCookies = !settings.thirdPartyCookies }
+            switchOption(R.string.desktop_sites, { settings.desktopSites }) { settings.desktopSites = !settings.desktopSites }
+            switchOption(R.string.third_party_cookies, { settings.thirdPartyCookies }) { settings.thirdPartyCookies = !settings.thirdPartyCookies }
         }
         stepper({ named(R.string.web_text_size, "${settings.webTextZoom}%") }, { settings.webTextZoom -= 10 }, { settings.webTextZoom += 10 })
         text(context.getString(R.string.browser_data_note), 11f).alpha = 0.7f
@@ -429,12 +445,12 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         heading(R.string.section_feedback)
         row(height = context.px(52)) {
-            option({ named(R.string.spatial_sound, onOff(settings.spatialSound)) }) { settings.spatialSound = !settings.spatialSound }
+            switchOption(R.string.spatial_sound, { settings.spatialSound }) { settings.spatialSound = !settings.spatialSound }
         }
         row(height = context.px(56)) {
-            option({ named(R.string.sounds, onOff(settings.sounds)) }) { settings.sounds = !settings.sounds }
-            option({ named(R.string.vibration, onOff(settings.haptics)) }) { settings.haptics = !settings.haptics }
-            option({ named(R.string.restore_layout, onOff(settings.restoreLayout)) }) { settings.restoreLayout = !settings.restoreLayout }
+            switchOption(R.string.sounds, { settings.sounds }) { settings.sounds = !settings.sounds }
+            switchOption(R.string.vibration, { settings.haptics }) { settings.haptics = !settings.haptics }
+            switchOption(R.string.restore_layout, { settings.restoreLayout }) { settings.restoreLayout = !settings.restoreLayout }
         }
         row(height = context.px(46)) {
             option({ context.getString(R.string.ctl_recenter) }) { shell.recenter() }

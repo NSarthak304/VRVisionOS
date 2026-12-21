@@ -208,6 +208,11 @@
     <string name="hint_reload">إعادة تحميل</string>
     <string name="hint_enter">إدخال</string>
     <string name="loading_copy">جاري النسخ… %1$d%%</string>
+    <string name="focus_brackets">أقواس التركيز</string>
+    <string name="confirm_sheets">نوافذ التأكيد</string>
+    <string name="sheet_confirm">تأكيد</string>
+    <string name="sheet_cancel">إلغاء</string>
+    <string name="delete_sheet">حذف «%1$s»؟ لا يمكن التراجع عن ذلك.</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

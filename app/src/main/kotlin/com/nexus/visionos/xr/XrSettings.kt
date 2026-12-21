@@ -96,6 +96,10 @@ class XrSettings(context: Context) {
     var vrRemote by Bool(true)
     /** Holding the remote's Home key talks to the AI assistant; a short press still opens Home. */
     var holdToTalk by Bool(true)
+    /** In the headset, corner brackets mark the control being looked at. */
+    var focusBrackets by Bool(true)
+    /** Steps that wait for "confirm", and deleting files, ask with a glass sheet as well as by voice. */
+    var confirmSheets by Bool(true)
     /** Dictated sentences are cleaned up by the AI model (punctuation, capitals, filler words) before typing. */
     var tidyDictation by Bool(true)
     /** The AI model's answers to voice requests are spoken aloud as well as shown. */

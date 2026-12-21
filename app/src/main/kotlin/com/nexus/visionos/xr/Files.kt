@@ -312,6 +312,10 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
                 var sure = false
                 lateinit var remove: android.widget.Button
                 remove = key(context.getString(R.string.delete_file), 1f, 0xFF7A7A) {
+                    val asked = shell.confirmSheet(
+                        context.getString(R.string.delete_sheet, item.name), context.getString(R.string.delete_file)
+                    ) { file.delete(); list() }
+                    if (asked) return@key
                     if (!sure) { sure = true; remove.text = context.getString(R.string.delete_file_confirm) }
                     else { file.delete(); list() }
                 }

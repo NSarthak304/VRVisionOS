@@ -208,6 +208,11 @@
     <string name="hint_reload">Reload</string>
     <string name="hint_enter">Enter</string>
     <string name="loading_copy">Copying… %1$d%%</string>
+    <string name="focus_brackets">Focus brackets</string>
+    <string name="confirm_sheets">Confirm sheets</string>
+    <string name="sheet_confirm">Confirm</string>
+    <string name="sheet_cancel">Cancel</string>
+    <string name="delete_sheet">Delete “%1$s”? This can’t be undone.</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

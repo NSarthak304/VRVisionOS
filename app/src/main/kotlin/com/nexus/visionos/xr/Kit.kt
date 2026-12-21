@@ -348,3 +348,80 @@ internal class HintDrawable(text: String, density: Float) : Drawable() {
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** A small switch drawn beside a setting's name. The knob slides and the track turns green when on. */
+internal class SwitchDrawable(density: Float, on: Boolean) : Drawable() {
+    private val w = (34 * density).toInt()
+    private val h = (20 * density).toInt()
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val knob = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1 }
+    private var shown = if (on) 1f else 0f
+    private var animator: android.animation.ValueAnimator? = null
+
+    fun set(on: Boolean) {
+        val target = if (on) 1f else 0f
+        if (target == shown && animator == null) return
+        animator?.cancel()
+        if (Motion.level != 0) { shown = target; invalidateSelf(); return }
+        animator = android.animation.ValueAnimator.ofFloat(shown, target).apply {
+            duration = 180
+            addUpdateListener { shown = it.animatedValue as Float; invalidateSelf() }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) { animator = null }
+            })
+            start()
+        }
+    }
+
+    override fun getIntrinsicWidth() = w
+    override fun getIntrinsicHeight() = h
+
+    override fun draw(canvas: Canvas) {
+        val box = RectF(bounds)
+        val off = 0x5AFFFFFF
+        val on = 0xFF34C759.toInt()
+        track.color = android.animation.ArgbEvaluator().evaluate(shown, off, on) as Int
+        canvas.drawRoundRect(box, box.height() / 2, box.height() / 2, track)
+        val r = box.height() / 2 - box.height() * 0.1f
+        val x = box.left + box.height() / 2 + shown * (box.width() - box.height())
+        canvas.drawCircle(x, box.centerY(), r, knob)
+    }
+
+    override fun setAlpha(alpha: Int) { knob.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/**
+ * Soft corner brackets around the control the eyes rest on. [progress] is the look-to-select
+ * timer: the brackets grow along the edges and brighten as it fills.
+ */
+internal class BracketDrawable(private val density: Float) : Drawable() {
+    var progress = 0f
+        set(value) { if (field != value) { field = value; invalidateSelf() } }
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = 2.5f * density
+    }
+
+    override fun draw(canvas: Canvas) {
+        val b = RectF(bounds)
+        val arm = (6 * density + progress * minOf(b.width(), b.height()) * 0.35f)
+        line.color = android.animation.ArgbEvaluator().evaluate(progress, 0x99FFFFFF.toInt(), 0xFF7FC4FF.toInt()) as Int
+        fun corner(x: Float, y: Float, dx: Float, dy: Float) {
+            canvas.drawLine(x, y, x + dx * arm, y, line)
+            canvas.drawLine(x, y, x, y + dy * arm, line)
+        }
+        corner(b.left, b.top, 1f, 1f)
+        corner(b.right, b.top, -1f, 1f)
+        corner(b.left, b.bottom, 1f, -1f)
+        corner(b.right, b.bottom, -1f, -1f)
+    }
+
+    override fun setAlpha(alpha: Int) { line.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

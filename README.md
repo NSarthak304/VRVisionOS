@@ -200,6 +200,9 @@ flowchart LR
 - **Feedback while you wait:** a breathing orb shows while the AI is thinking, AI answers appear word by word,
   photos and phone folders show shimmering placeholders while they load, copies show a filling ring with the
   percentage, and icon-only buttons show their name after you look at them for a moment.
+- **Interaction polish:** in the headset, soft corner brackets close in around the control you look at and fill as
+  look-to-select counts down. On/off settings are sliding switches. Steps that wait for “confirm”, and deleting a
+  file, show a glass sheet with Confirm and Cancel over the window in use (saying “confirm” still works).
 - **Android apps (optional, experimental):** on Android 12 or newer, several installed apps can
   be open at once in Nexus windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
   phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not

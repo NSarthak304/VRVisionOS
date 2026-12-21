@@ -86,6 +86,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val gaze = GazeAim()
     /** Look to select inside the headset, and the screen tap (VR Box trigger) that clicks at the gaze. */
     private val dwell = DwellClick()
+    private var bracketSurface: SpatialSurface? = null
     private var gazeTap = false
     private var lastCentreRay: Ray? = null
     /** What was copied while Nexus was open, for pasting again from the keyboard. */
@@ -1004,6 +1005,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             controller.handle(GAZE_POINTER, PointerPhase.UP, centreRay)
             controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
         }
+        // Brackets close in around the control being looked at, in the headset.
+        val gazedSurface = if (gazing && stereo && settings.focusBrackets)
+            controller.hoveredBy(GAZE_POINTER)?.takeIf { it.region == Region.CONTENT }?.let { surfaces[it.windowId] } else null
+        if (gazedSurface !== bracketSurface) { bracketSurface?.focusBrackets(0f, false); bracketSurface = gazedSurface }
+        gazedSurface?.focusBrackets(if (dwellKey != null) dwell.progress else 0f, true)
         // The mouse or controller cursor stays for a while after it was last used.
         val airing = settings.airInput && halted == null && (airDown || now < airUntil)
         val airAim = if (airing) viewportRay(orientation, air.cursor.x, air.cursor.y, fov, aspect, pose.position) else null
@@ -2754,6 +2760,31 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             if (VoiceCommands.normalize(text.substringBefore(' ')) !in WAKE_WORDS) return
             text = text.substringAfter(' ', "").trim()
         }
+        respond(text)
+    }
+
+    /**
+     * A glass sheet with Confirm and Cancel over the window in use, for a step that waits for "confirm".
+     * Saying "confirm" still works too. Without a window that can hold it, the spoken prompt is enough.
+     */
+    private fun offerConfirm(message: String) {
+        if (!settings.confirmSheets) return
+        val surface = windows.focused?.let { surfaces[it.id] } ?: return
+        surface.showSheet(message, getString(R.string.sheet_confirm), getString(R.string.sheet_cancel)) { yes ->
+            lifecycleScope.launch { respond(if (yes) "confirm" else "cancel") }
+        }
+    }
+
+    override fun confirmSheet(message: String, yes: String, onYes: () -> Unit): Boolean {
+        val surface = windows.focused?.let { surfaces[it.id] }
+        if (!settings.confirmSheets || surface == null) return false
+        surface.showSheet(message, yes, getString(R.string.sheet_cancel)) { if (it) onYes() }
+        return true
+    }
+
+    private suspend fun respond(sentence: String) {
+        val text = sentence.trim()
+        surfaces.values.forEach { it.hideSheet() }
         if (text.isEmpty()) return
         // The user's own shortcuts. Their names can never be a built-in command or "confirm".
         val routine = RoutineBook.parse(settings.routines.ifBlank { getString(R.string.routines_example) }).find(text)
@@ -2785,7 +2816,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         aiHeld = null
         aiRest = emptyList()
         when (result) {
-            is CommandResult.AskToConfirm -> say(getString(R.string.confirm_needed, text), 20_000)
+            is CommandResult.AskToConfirm -> { say(getString(R.string.confirm_needed, text), 20_000); offerConfirm(getString(R.string.confirm_needed, text)) }
             CommandResult.Cancelled -> say(getString(R.string.cancelled))
             is CommandResult.Run -> {
                 perform(result.command, text)
@@ -2871,7 +2902,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 commands.askFirst(step, SystemClock.uptimeMillis())
                 aiHeld = step
                 aiRest = steps.drop(i + 1)
-                return say(getString(R.string.ai_confirm, describe(step)), 20_000)
+                say(getString(R.string.ai_confirm, describe(step)), 20_000)
+                return offerConfirm(getString(R.string.ai_confirm, describe(step)))
             }
             perform(step, describe(step))
             // New windows and web pages need a moment before the next step can use them.

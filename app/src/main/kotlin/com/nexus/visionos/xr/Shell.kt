@@ -130,6 +130,8 @@ interface Shell {
     fun openAnother(app: AppType)
     /** Files were moved, copied or imported: every Files and Photos window lists them again. */
     fun filesChanged()
+    /** Asks with a glass sheet over the window in use. False when sheets are off or there is no window for one. */
+    fun confirmSheet(message: String, yes: String, onYes: () -> Unit): Boolean
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

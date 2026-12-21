@@ -141,7 +141,7 @@
     <string name="floating_home">الرئيسية العائمة</string>
     <string name="vr_remote">ريموت VR</string>
     <string name="gaze_keyboard">لوحة مفاتيح بالنظر</string>
-    <string name="vr_remote_help">مع ريموت بلوتوث للنظارة أو للسيلفي: رفع الصوت أو التشغيل ينقر حيث تنظر، وخفض الصوت يفتح الرئيسية، والتالي والسابق يزيدان البيئة أو يقللانها مثل التاج الرقمي. لمس الشاشة حيث لا توجد نافذة يفتح الرئيسية أيضاً.</string>
+    <string name="vr_remote_help">مع ريموت بلوتوث للنظارة أو للسيلفي: رفع الصوت أو التشغيل ينقر حيث تنظر، وخفض الصوت يفتح الرئيسية (اضغط عليه مطولاً للتحدث مع المساعد)، والتالي والسابق يزيدان البيئة أو يقللانها مثل التاج الرقمي. لمس الشاشة حيث لا توجد نافذة يفتح الرئيسية أيضاً.</string>
     <string name="headset_look_pinch">النظر والقرص في النظارة</string>
     <string name="pinch_ring">حلقة القرص</string>
     <string name="pinch_home">استمر بالقرص للرئيسية</string>
@@ -170,6 +170,9 @@
     <string name="ai_tile">الذكاء</string>
     <string name="ai_switched">الذكاء الاصطناعي: %1$s</string>
     <string name="ai_no_key">%1$s لسه مالوش مفتاح. ضيفه من الإعدادات، موديل الذكاء الاصطناعي.</string>
+    <string name="hold_to_talk">اضغط مطولاً على زر الرئيسية للتحدث</string>
+    <string name="tidy_dictation">الذكاء الاصطناعي يرتب الإملاء</string>
+    <string name="speak_ai">نطق ردود الذكاء الاصطناعي</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

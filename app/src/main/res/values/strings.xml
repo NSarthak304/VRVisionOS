@@ -141,7 +141,7 @@
     <string name="floating_home">Floating Home</string>
     <string name="vr_remote">VR remote</string>
     <string name="gaze_keyboard">Gaze keyboard</string>
-    <string name="vr_remote_help">With a Bluetooth VR or selfie remote in the headset: volume up or play clicks where you look, volume down opens Home, next and previous turn the environment in or out like a Digital Crown. Tapping the screen where there is no window also opens Home.</string>
+    <string name="vr_remote_help">With a Bluetooth VR or selfie remote in the headset: volume up or play clicks where you look, volume down opens Home (hold it to talk to the assistant), next and previous turn the environment in or out like a Digital Crown. Tapping the screen where there is no window also opens Home.</string>
     <string name="headset_look_pinch">Look and pinch in headset</string>
     <string name="pinch_ring">Pinch ring</string>
     <string name="pinch_home">Hold pinch for Home</string>
@@ -170,6 +170,9 @@
     <string name="ai_tile">AI</string>
     <string name="ai_switched">AI: %1$s</string>
     <string name="ai_no_key">%1$s has no API key yet. Add one in Settings, AI model.</string>
+    <string name="hold_to_talk">Hold Home key to talk</string>
+    <string name="tidy_dictation">AI tidies dictation</string>
+    <string name="speak_ai">Speak AI answers</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

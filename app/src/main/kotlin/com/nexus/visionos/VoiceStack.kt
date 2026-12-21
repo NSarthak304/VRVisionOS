@@ -22,6 +22,8 @@ class VoiceStack(context: Context, scope: CoroutineScope, onFallback: (String, V
     val engine: VoiceEngine
     val stt: SttProvider
     val llm: LlmClient
+    /** Speech output, cloud voice first, for answers spoken outside a conversation. */
+    val tts: TtsProvider
     /** Returns a spoken answer for sentences the app handles itself, or null to ask the AI model. */
     var interceptor: ((String) -> String?)? = null
 
@@ -32,7 +34,7 @@ class VoiceStack(context: Context, scope: CoroutineScope, onFallback: (String, V
             sttHealth, cloudEnabled
         ) { onFallback("STT", it) }
         // Without a selected voice, speech output stays on Android and STT can still use Scribe.
-        val tts = FallbackTts(
+        tts = FallbackTts(
             ElevenLabsTts(transport, api, settings::elevenLabs, TrackSink(), usage), systemTts,
             ttsHealth, { cloudEnabled() && settings.voiceId.isNotBlank() }
         ) { onFallback("TTS", it) }

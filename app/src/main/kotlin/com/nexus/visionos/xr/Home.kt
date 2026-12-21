@@ -305,6 +305,11 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ named(R.string.gaze_keyboard, onOff(settings.gazeKeyboard)) }) { settings.gazeKeyboard = !settings.gazeKeyboard }
             option({ named(R.string.floating_home, onOff(settings.floatingHome)) }) { settings.floatingHome = !settings.floatingHome }
         }
+        row(height = context.px(52)) {
+            option({ named(R.string.hold_to_talk, onOff(settings.holdToTalk)) }) { settings.holdToTalk = !settings.holdToTalk }
+            option({ named(R.string.tidy_dictation, onOff(settings.tidyDictation)) }) { settings.tidyDictation = !settings.tidyDictation }
+            option({ named(R.string.speak_ai, onOff(settings.speakAi)) }) { settings.speakAi = !settings.speakAi }
+        }
         text(context.getString(R.string.vr_remote_help), 11f).alpha = 0.7f
         row(height = context.px(52)) {
             option({ named(R.string.headset_look_pinch, onOff(settings.headsetLookPinch)) }) { settings.headsetLookPinch = !settings.headsetLookPinch }

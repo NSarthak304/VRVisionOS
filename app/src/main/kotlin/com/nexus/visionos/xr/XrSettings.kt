@@ -94,6 +94,12 @@ class XrSettings(context: Context) {
     var dwellSelect by Bool(true)
     /** In the headset, a Bluetooth VR remote or selfie button clicks (volume up, play) and opens Home (volume down). */
     var vrRemote by Bool(true)
+    /** Holding the remote's Home key talks to the AI assistant; a short press still opens Home. */
+    var holdToTalk by Bool(true)
+    /** Dictated sentences are cleaned up by the AI model (punctuation, capitals, filler words) before typing. */
+    var tidyDictation by Bool(true)
+    /** The AI model's answers to voice requests are spoken aloud as well as shown. */
+    var speakAi by Bool(true)
     /** The Crown: how much of the chosen virtual place fades in over the camera view. */
     var blend by Decimal(0f, 0f, 1f)
     /** Home floats without a frame, as on visionOS. */

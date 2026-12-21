@@ -81,6 +81,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val windows = WindowManager()
     private val controller = InteractionController(windows, this)
     private val gestures = GestureEngine()
+    /** The 3D objects. Gravity acts only on them, never on windows. */
+    private val physics = Physics()
     private val palm = PalmHold()
     private val menuPalm = PalmHold()
     private val gaze = GazeAim()
@@ -965,7 +967,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                     val v = toViewport(p.position, latest?.aspect ?: 4f / 3f)
                     val aim = if (headAims()) gaze.position(p.copy(position = v)) else v
                     aims[p.handId] = aim
-                    controller.handle(p.handId, p.phase, viewportRay(orientation, aim.x, aim.y, fov, aspect, pose.position))
+                    point(p.handId, p.phase, viewportRay(orientation, aim.x, aim.y, fov, aspect, pose.position))
                 }
                 aims.keys.retainAll(pointers.keys)
             }
@@ -973,7 +975,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         stepCalibration(now)
         // A pinch held on nothing, like pressing the Digital Crown, brings Home to where you look.
         val idlePinch = settings.pinchHome && halted == null && calibration == null &&
-            pointers.values.any { (it.phase == PointerPhase.DOWN || it.phase == PointerPhase.MOVE) && !controller.isCapturing(it.handId) }
+            pointers.values.any {
+                (it.phase == PointerPhase.DOWN || it.phase == PointerPhase.MOVE) && !controller.isCapturing(it.handId) && !physics.isHolding(it.handId)
+            }
         if (emptyPinch.update(idlePinch, now)) { feedback.click(); homeHere() }
         checkCameraLight(now)
         recording?.let {
@@ -983,6 +987,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         }
         showListening()
         followInDrive(now)
+        stepObjects(dt)
         pinOnceWallsAreFound()
         settleStart(now)
         playAmbience()
@@ -996,7 +1001,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             gazeTap = false
             controller.handle(GAZE_POINTER, PointerPhase.CANCEL, centreRay)
         }
-        if (gazeTap) controller.handle(GAZE_POINTER, PointerPhase.MOVE, centreRay)
+        if (gazeTap) point(GAZE_POINTER, PointerPhase.MOVE, centreRay)
         else if (gazing) controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
         // Resting the gaze on one control clicks it, with a ring filling around the cursor meanwhile.
         val dwellKey = if (gazing && !gazeTap && stereo && settings.dwellSelect) dwellTarget() else null
@@ -1016,7 +1021,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // The mouse or controller cursor stays for a while after it was last used.
         val airing = settings.airInput && halted == null && (airDown || now < airUntil)
         val airAim = if (airing) viewportRay(orientation, air.cursor.x, air.cursor.y, fov, aspect, pose.position) else null
-        if (airAim != null) controller.handle(AIR_POINTER, if (airDown) PointerPhase.MOVE else PointerPhase.HOVER, airAim)
+        if (airAim != null) point(AIR_POINTER, if (airDown) PointerPhase.MOVE else PointerPhase.HOVER, airAim)
         controller.retainHovers(
             pointers.keys + (if (gazing || gazeTap) setOf(GAZE_POINTER) else emptySet()) + (if (airing) setOf(AIR_POINTER) else emptySet())
         )
@@ -1067,6 +1072,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         // Changing place dips to dark, and the swap happens while it is dark.
         val (place, darkness) = placeFade.update(settings.scene, now, still)
         val opacity = settings.windowOpacity / 100f
+        val bodies = physics.bodies
         renderer.scene = Scene(
             windows = shown.map { it.window },
             alphas = shown.associate { it.window.id to it.alpha * opacity },
@@ -1092,7 +1098,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             blend = settings.blend, floatingHome = settings.floatingHome, compactBars = settings.compactBars,
             noTitleStrip = settings.noTitleStrip, hideCorners = settings.hideCorners,
             lookedAt = controller.hovered().mapTo(HashSet()) { it.windowId } +
-                windows.windows.filter { controller.isHeld(it.id) }.map { it.id }
+                windows.windows.filter { controller.isHeld(it.id) }.map { it.id },
+            bodies = bodies,
+            grounds = bodies.associate { it.id to physics.supportUnder(it.position, it.radius) }
         )
     }
 
@@ -1390,7 +1398,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (down == airDown || halted != null) return
         airMoved()
         airDown = down
-        controller.handle(AIR_POINTER, if (down) PointerPhase.DOWN else PointerPhase.UP, airRay())
+        point(AIR_POINTER, if (down) PointerPhase.DOWN else PointerPhase.UP, airRay())
     }
 
     override fun airScroll(direction: Int) {
@@ -1991,7 +1999,19 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         }
         if (phase == PointerPhase.DOWN) Log.i("NexusXR", "screen touch hits ${windows.pick(ray)}")
         touchRay = if (phase == PointerPhase.DOWN || phase == PointerPhase.MOVE) ray else null
-        controller.handle(TOUCH_POINTER, phase, ray)
+        point(TOUCH_POINTER, phase, ray)
+    }
+
+    /** A pointer event goes to a 3D object when one is grabbed or hit first, otherwise to the windows. */
+    private fun point(id: Int, phase: PointerPhase, ray: Ray) {
+        if (!grab(id, phase, ray)) controller.handle(id, phase, ray)
+    }
+
+    private fun grab(id: Int, phase: PointerPhase, ray: Ray): Boolean {
+        if (physics.isEmpty) return false
+        val took = physics.handle(id, phase, ray, windows.pick(ray)?.t, SystemClock.uptimeMillis())
+        if (took && phase == PointerPhase.DOWN) feedback.click()
+        return took
     }
 
     /**
@@ -2018,6 +2038,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         when (phase) {
             PointerPhase.DOWN -> {
                 if (gazeTap) return
+                // A 3D object in front of every window is picked up, and follows the head until let go.
+                if (grab(GAZE_POINTER, PointerPhase.DOWN, ray)) { gazeTap = true; return }
                 if (windows.pick(ray) == null) {
                     // As on visionOS: look up for Control Center; anywhere else brings Home.
                     val look = look()
@@ -2029,7 +2051,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
             PointerPhase.UP, PointerPhase.CANCEL -> if (gazeTap) {
                 gazeTap = false
-                controller.handle(GAZE_POINTER, phase, ray)
+                point(GAZE_POINTER, phase, ray)
                 // What is still looked at was just clicked, so the dwell does not click it again.
                 controller.handle(GAZE_POINTER, PointerPhase.HOVER, ray)
                 dwell.clicked(dwellTarget())
@@ -3160,6 +3182,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.DRIVE_MODE -> setMode(XrSettings.MODE_DRIVE)
             Act.PIN_WALLS -> pinToWalls()
             Act.SCAN_ROOM -> scanRoom()
+            Act.GRAVITY_ON -> setGravity(true)
+            Act.GRAVITY_OFF -> setGravity(false)
+            Act.ADD_CUBE -> addObject(BodyShape.CUBE)
+            Act.ADD_SPHERE -> addObject(BodyShape.SPHERE)
+            Act.CLEAR_OBJECTS -> clearObjects()
             Act.NEXT_SCENE -> { settings.scene = Places.next(this, settings.scene); settings.passthrough = false; settingsChanged() }
             Act.START_RECORDING -> { if (recording != null) return false; toggleRecording(); return recording != null }
             Act.STOP_RECORDING -> { if (recording == null) return false; toggleRecording() }
@@ -3326,6 +3353,33 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun nextMode() = setMode((settings.mode + 1) % 3)
+
+    /** The floor and tables come from the room scan in Walk mode; elsewhere a seated floor is assumed. */
+    private fun stepObjects(dt: Float) {
+        if (physics.isEmpty) return
+        val room = walking?.room?.takeIf { settings.mode == XrSettings.MODE_WALK }
+        physics.gravity = settings.gravity
+        physics.floorY = room?.floorY ?: Physics.DEFAULT_FLOOR
+        physics.surfaces = room?.surfaces ?: emptyList()
+        physics.step(dt)
+    }
+
+    override fun addObject(shape: BodyShape) {
+        val pose = currentPose()
+        // A little to the right of and below the middle of the view, so the window in use does not hide it.
+        val aside = direction(yawOf(pose.orientation) + 0.35f, (pitchOf(pose.orientation) - 0.15f).coerceIn(-1f, 1f))
+        physics.add(shape, pose.position, aside, distance = 1f)
+        feedback.click()
+    }
+
+    override fun clearObjects() = physics.clear()
+    override fun objectCount() = physics.bodies.size
+    override fun isGravity() = settings.gravity
+
+    override fun setGravity(on: Boolean) {
+        settings.gravity = on
+        say(getString(if (on) R.string.objects_gravity_said_on else R.string.objects_gravity_said_off), 4000)
+    }
 
     override fun setMode(mode: Int) {
         if (mode == settings.mode) return say(getString(modeLabel(mode)))

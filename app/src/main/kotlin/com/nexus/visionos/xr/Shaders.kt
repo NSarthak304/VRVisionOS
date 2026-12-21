@@ -208,6 +208,45 @@ object Shaders {
         uniform sampler2D uTexture; uniform float uAlpha; in vec2 vUv; out vec4 color;
         void main() { color = texture(uTexture, vec2(vUv.x, 1.0 - vUv.y)) * uAlpha; }
     """
+    /** Solid 3D objects: a model matrix places a unit mesh with normals. */
+    const val SOLID_VERTEX = ES + """
+        uniform mat4 uViewProjection; uniform mat4 uModel; in vec3 aPosition; in vec3 aNormal;
+        out vec3 vNormal; out vec3 vWorld;
+        void main() {
+            vec4 w = uModel * vec4(aPosition, 1.0);
+            vWorld = w.xyz;
+            vNormal = mat3(uModel) * aNormal;
+            gl_Position = uViewProjection * w;
+        }
+    """
+    /**
+     * Soft studio light from above, a highlight and a cool rim like visionOS objects. Faces turned
+     * away are dropped, which is all the hidden-surface removal a convex shape needs.
+     */
+    const val SOLID = ES + PRECISION + """
+        uniform vec3 uColour; uniform vec3 uEye; uniform float uGlow; in vec3 vNormal; in vec3 vWorld; out vec4 color;
+        void main() {
+            vec3 n = normalize(vNormal);
+            vec3 v = normalize(uEye - vWorld);
+            if (dot(n, v) < -0.02) discard;
+            vec3 l = normalize(vec3(0.3, 0.9, 0.4));
+            float diffuse = max(dot(n, l), 0.0);
+            float sky = 0.5 + 0.5 * n.y;
+            float spec = pow(max(dot(n, normalize(l + v)), 0.0), 48.0);
+            float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+            vec3 c = uColour * (0.28 + 0.55 * diffuse + 0.22 * sky) + vec3(spec * 0.55)
+                   + vec3(0.65, 0.88, 1.0) * rim * (0.3 + uGlow);
+            color = vec4(c, 1.0);
+        }
+    """
+    /** The soft shadow under a 3D object. */
+    const val BLOB = ES + PRECISION + """
+        uniform float uAlpha; in vec2 vUv; out vec4 color;
+        void main() {
+            float r = length(vUv - 0.5) * 2.0;
+            color = vec4(0.0, 0.0, 0.0, (1.0 - smoothstep(0.25, 1.0, r)) * 0.4 * uAlpha);
+        }
+    """
     const val FLAT = ES + PRECISION + """
         uniform vec4 uColor; out vec4 color;
         void main() { color = vec4(uColor.rgb * uColor.a, uColor.a); }

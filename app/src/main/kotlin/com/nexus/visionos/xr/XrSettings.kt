@@ -131,6 +131,8 @@ class XrSettings(context: Context) {
     var pinchRing by Bool(true)
     /** A pinch held for a second where no window is brings Home. */
     var pinchHome by Bool(true)
+    /** Gravity for the 3D objects. Windows never fall. */
+    var gravity by Bool(true)
     /** Windows not in use show only their bar and close button, as on visionOS. */
     var compactBars by Bool(true)
     /** No title strip above each window, as on visionOS. */

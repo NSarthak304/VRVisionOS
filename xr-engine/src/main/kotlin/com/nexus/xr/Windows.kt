@@ -10,6 +10,8 @@ enum class AppType {
     NATIVE_APPS, NATIVE,
     /** Free apps from F-Droid, and links to Google Play. */
     STORE,
+    /** Solid 3D shapes that feel gravity; windows never do. */
+    OBJECTS,
     /** The taskbar under the windows. */
     DOCK;
 
@@ -492,6 +494,7 @@ class WindowManager(
         AppType.NATIVE -> 0.62f to 1.0f
         AppType.PRACTICE, AppType.CHECKUP -> 0.9f to 0.78f
         AppType.STORE -> 0.95f to 0.85f
+        AppType.OBJECTS -> 0.75f to 0.55f
         else -> 0.9f to 0.65f
     }
 

@@ -25,6 +25,8 @@ class RoomMap(val surfaces: List<RoomSurface> = emptyList()) {
     val walls get() = surfaces.filter { it.kind == SurfaceKind.WALL }
     val floorArea get() = surfaces.filter { it.kind == SurfaceKind.FLOOR }.sumOf { it.area.toDouble() }.toFloat()
     val hasCeiling get() = surfaces.any { it.kind == SurfaceKind.CEILING }
+    /** The height of the floor, once one is found. */
+    val floorY: Float? get() = surfaces.filter { it.kind == SurfaceKind.FLOOR }.minOfOrNull { it.center.y }
 
     /**
      * The nearest wall or ceiling along a ray. ARCore usually finds only part of a wall, so a hit

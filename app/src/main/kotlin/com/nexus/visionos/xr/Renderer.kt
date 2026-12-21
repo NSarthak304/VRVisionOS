@@ -32,6 +32,12 @@ class CursorMark(val position: Vec3, val pinched: Boolean, val progress: Float =
 
 /** [height] runs from -1, the bottom of the view, to 1, the top. */
 /** White, blue, green, yellow, pink: the pointer colours offered in settings. */
+/** Colours of the 3D objects: soft, bright and easy to tell apart. */
+private val BODY_COLOURS = arrayOf(
+    floatArrayOf(0.36f, 0.62f, 1f), floatArrayOf(1f, 0.55f, 0.35f), floatArrayOf(0.45f, 0.85f, 0.55f),
+    floatArrayOf(0.95f, 0.45f, 0.7f), floatArrayOf(1f, 0.82f, 0.35f), floatArrayOf(0.7f, 0.55f, 1f)
+)
+
 private val CURSOR_COLOURS = arrayOf(
     floatArrayOf(1f, 1f, 1f), floatArrayOf(0.55f, 0.8f, 1f), floatArrayOf(0.45f, 1f, 0.65f),
     floatArrayOf(1f, 0.9f, 0.35f), floatArrayOf(1f, 0.55f, 0.85f)
@@ -96,7 +102,10 @@ class Scene(
     /** Resize corners show only on a window being looked at, and fully only when aimed at. */
     val hideCorners: Boolean = false,
     /** Windows any pointer (gaze, hand, mouse) is on right now. */
-    val lookedAt: Set<Int> = emptySet()
+    val lookedAt: Set<Int> = emptySet(),
+    /** Solid 3D objects, and the height each one's shadow falls at. */
+    val bodies: List<Body> = emptyList(),
+    val grounds: Map<Int, Float> = emptyMap()
 )
 
 /** Vertical field of view of one eye viewport, the same for the camera view and the virtual places. */
@@ -217,6 +226,11 @@ class XrRenderer(
     private lateinit var ringProgram: Program
     private lateinit var lensProgram: Program
     private lateinit var shadowProgram: Program
+    private lateinit var solidProgram: Program
+    private lateinit var blobProgram: Program
+    private val cubeMesh = cube()
+    private val sphereMesh = sphere()
+    private val model = FloatArray(16)
 
     private val viewProjection = FloatArray(16)
     private val quad = floats((SEGMENTS + 1) * 2 * 5)
@@ -300,6 +314,8 @@ class XrRenderer(
         ringProgram = Program(Shaders.WORLD_VERTEX, Shaders.RING)
         lensProgram = Program(Shaders.SCREEN_VERTEX, Shaders.LENS)
         shadowProgram = Program(Shaders.WORLD_VERTEX, Shaders.SHADOW)
+        solidProgram = Program(Shaders.SOLID_VERTEX, Shaders.SOLID)
+        blobProgram = Program(Shaders.WORLD_VERTEX, Shaders.BLOB)
         ready = true
         slots.values.forEach(::attach)
         pendingCamera?.let(::bindCamera)
@@ -564,7 +580,16 @@ class XrRenderer(
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA) // premultiplied alpha everywhere
         // Far to near; the list order (focus) breaks ties.
-        for (win in paintOrder(s.windows, headAt)) drawWindow(s, win, w, h, blurred)
+        drawBodyShadows(s)
+        // Windows and 3D objects share one far-to-near order, so each covers what is behind it.
+        val bodies = s.bodies.sortedByDescending { (it.position - headAt).length }
+        var next = 0
+        for (win in paintOrder(s.windows, headAt)) {
+            val d = (win.center - headAt).length
+            while (next < bodies.size && (bodies[next].position - headAt).length > d) drawBody(bodies[next++])
+            drawWindow(s, win, w, h, blurred)
+        }
+        while (next < bodies.size) drawBody(bodies[next++])
 
         if (s.occlusion && s.passthrough && hasCameraPicture) drawHandOcclusion(s, aspect)
         glEnable(GL_BLEND)
@@ -835,6 +860,91 @@ class XrRenderer(
             }
         }
         glDisableVertexAttribArray(position)
+    }
+
+    /** A soft dark patch on the floor or table under each object, smaller and fainter the higher it is. */
+    private fun drawBodyShadows(s: Scene) {
+        if (s.bodies.isEmpty()) return
+        blobProgram.use()
+        for (b in s.bodies) {
+            val ground = s.grounds[b.id] ?: continue
+            val height = (b.position.y - b.radius - ground).coerceAtLeast(0f)
+            val fade = (1f - height / 1.5f).coerceIn(0f, 1f)
+            if (fade <= 0f) continue
+            val r = b.radius * (1.3f + height * 0.6f)
+            val y = ground + 0.004f
+            val c = b.position
+            blobProgram.set("uAlpha", fade)
+            putQuad(Vec3(c.x - r, y, c.z + r), Vec3(c.x + r, y, c.z + r), Vec3(c.x - r, y, c.z - r), Vec3(c.x + r, y, c.z - r))
+            submitQuad(blobProgram)
+        }
+    }
+
+    private fun drawBody(b: Body) {
+        val mesh = if (b.shape == BodyShape.CUBE) cubeMesh else sphereMesh
+        solidProgram.use()
+        solidProgram.matrix("uViewProjection", viewProjection)
+        Matrix.setIdentityM(model, 0)
+        Matrix.translateM(model, 0, b.position.x, b.position.y, b.position.z)
+        Matrix.rotateM(model, 0, Math.toDegrees(b.angle.toDouble()).toFloat(), 0f, 1f, 0f)
+        Matrix.scaleM(model, 0, b.size, b.size, b.size)
+        solidProgram.matrix("uModel", model)
+        val c = BODY_COLOURS[b.colour.mod(BODY_COLOURS.size)]
+        solidProgram.set("uColour", c[0], c[1], c[2])
+        solidProgram.set("uEye", headAt.x, headAt.y, headAt.z)
+        solidProgram.set("uGlow", if (b.held) 0.7f else 0f)
+        val position = solidProgram.attribute("aPosition")
+        val normal = solidProgram.attribute("aNormal")
+        mesh.position(0)
+        glVertexAttribPointer(position, 3, GL_FLOAT, false, 24, mesh)
+        glEnableVertexAttribArray(position)
+        mesh.position(3)
+        glVertexAttribPointer(normal, 3, GL_FLOAT, false, 24, mesh)
+        glEnableVertexAttribArray(normal)
+        glDrawArrays(GL_TRIANGLES, 0, mesh.capacity() / 6)
+        glDisableVertexAttribArray(position)
+        glDisableVertexAttribArray(normal)
+        mesh.position(0)
+    }
+
+    /** A unit cube centred on the origin: position and normal for each of 36 corners. */
+    private fun cube(): java.nio.FloatBuffer {
+        val out = floats(36 * 6)
+        val faces = listOf(
+            Vec3(1f, 0f, 0f), Vec3(-1f, 0f, 0f), Vec3(0f, 1f, 0f), Vec3(0f, -1f, 0f), Vec3(0f, 0f, 1f), Vec3(0f, 0f, -1f)
+        )
+        for (n in faces) {
+            // Two axes across the face.
+            val u = if (kotlin.math.abs(n.y) > 0.5f) Vec3(1f, 0f, 0f) else Vec3(0f, 1f, 0f)
+            val v = RoomMap.cross(n, u)
+            val corners = listOf(-1f to -1f, 1f to -1f, 1f to 1f, -1f to -1f, 1f to 1f, -1f to 1f)
+            for ((a, b) in corners) {
+                val p = n * 0.5f + u * (a * 0.5f) + v * (b * 0.5f)
+                out.put(p.x).put(p.y).put(p.z).put(n.x).put(n.y).put(n.z)
+            }
+        }
+        out.position(0)
+        return out
+    }
+
+    /** A sphere of diameter 1, as triangles with smooth normals. */
+    private fun sphere(): java.nio.FloatBuffer {
+        val slices = 20
+        val stacks = 14
+        val out = floats(slices * stacks * 6 * 6)
+        fun point(i: Int, j: Int): Vec3 {
+            val theta = (j.toFloat() / stacks * Math.PI).toFloat()
+            val phi = (i.toFloat() / slices * 2 * Math.PI).toFloat()
+            return Vec3(kotlin.math.sin(theta) * kotlin.math.cos(phi), kotlin.math.cos(theta), kotlin.math.sin(theta) * kotlin.math.sin(phi))
+        }
+        for (j in 0 until stacks) for (i in 0 until slices) {
+            for ((a, b) in listOf(i to j, i + 1 to j, i + 1 to j + 1, i to j, i + 1 to j + 1, i to j + 1)) {
+                val n = point(a, b)
+                out.put(n.x * 0.5f).put(n.y * 0.5f).put(n.z * 0.5f).put(n.x).put(n.y).put(n.z)
+            }
+        }
+        out.position(0)
+        return out
     }
 
     private fun disc(position: Int, x: Float, y: Float, radius: Float, aspect: Float, r: Float, g: Float, b: Float, a: Float) {

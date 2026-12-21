@@ -203,6 +203,10 @@ flowchart LR
 - **Room scan (Walk mode):** ARCore finds walls, floor, ceiling and tables as you look around. Open windows
   are pinned flat to the wall (or ceiling) they face as soon as a wall is found, and stay there until you
   unlock them. Scan room says what was found; Pin to walls pins again. Say “scan room” or “pin to walls”.
+- **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
+  never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
+  scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.
+  Turn gravity off and they float where you leave them. Say “gravity on”, “gravity off”, “add cube”, “add ball”.
 - **Drag and drop:** press a photo, video, file or folder and drag it out past the window's edge. Let go in empty
   space and it opens in a window of its own right there (photos in Photos, videos in a Player window that plays
   just that video, folders in a new Files window). Let go on another window to hand it over: onto a Files window

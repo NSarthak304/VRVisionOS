@@ -1954,4 +1954,75 @@ class XrTest {
         // Far to the side of the found part of the wall does not count either.
         assertNull(room.hit(Vec3(0f, 0f, 0f), direction(1.2f, 0f), setOf(SurfaceKind.WALL)))
     }
+
+    @Test fun gravityPullsOnlyThe3dObjectsDown() {
+        val world = Physics()
+        val ball = world.add(BodyShape.SPHERE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        repeat(200) { world.step(1f / 60) }
+        val landed = world.bodies.single()
+        // It falls to the floor and rests on it.
+        assertEquals(Physics.DEFAULT_FLOOR + ball.radius, landed.position.y, 1e-3f)
+        assertEquals(0f, landed.velocity.y, 1e-4f)
+        // With gravity off a body stays where it is put.
+        world.gravity = false
+        world.clear()
+        val cube = world.add(BodyShape.CUBE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        repeat(120) { world.step(1f / 60) }
+        assertEquals(cube.position.y, world.bodies.single().position.y, 1e-4f)
+        assertEquals(VoiceCommand.Do(Act.GRAVITY_OFF), VoiceCommands().parse("gravity off"))
+        assertEquals(VoiceCommand.Do(Act.GRAVITY_ON), VoiceCommands().parse("turn on gravity"))
+    }
+
+    @Test fun objectsLandOnTablesFromTheRoomScan() {
+        val world = Physics()
+        world.surfaces = listOf(RoomSurface(SurfaceKind.TABLE, Vec3(0f, -0.5f, -1f), Vec3(0f, 1f, 0f), Vec3(1f, 0f, 0f), 1f, 1f))
+        world.add(BodyShape.CUBE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f), distance = 1f)
+        repeat(200) { world.step(1f / 60) }
+        assertEquals(-0.5f + 0.11f, world.bodies.single().position.y, 1e-3f)
+        // Off the table's edge it falls on to the floor.
+        world.add(BodyShape.CUBE, Vec3(2f, 0f, 0f), Vec3(0f, 0f, -1f), distance = 1f)
+        repeat(200) { world.step(1f / 60) }
+        assertEquals(Physics.DEFAULT_FLOOR + 0.11f, world.bodies.last().position.y, 1e-3f)
+    }
+
+    @Test fun pinchGrabsAndThrowsAnObject() {
+        val world = Physics()
+        world.gravity = false
+        val body = world.add(BodyShape.SPHERE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        val ahead = Ray(Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        // A window in front of the body takes the pinch instead.
+        assertFalse(world.handle(1, PointerPhase.DOWN, ahead, 0.5f, 0))
+        assertTrue(world.handle(1, PointerPhase.DOWN, ahead, 3f, 0))
+        assertTrue(world.isHolding(1))
+        assertTrue(world.bodies.single().held)
+        // Moving the hand to the right carries it along, at the same distance.
+        for (i in 1..6) world.handle(1, PointerPhase.MOVE, Ray(Vec3(0f, 0f, 0f), direction(i * 0.05f, 0f)), null, i * 20L)
+        assertTrue(world.bodies.single().position.x > 0.2f)
+        assertTrue(world.handle(1, PointerPhase.UP, ahead, null, 120))
+        val thrown = world.bodies.single()
+        assertFalse(thrown.held)
+        assertTrue(thrown.velocity.x > 0.5f)
+        assertEquals(body.id, thrown.id)
+        // A miss leaves the pointer to the windows.
+        assertFalse(world.handle(2, PointerPhase.DOWN, Ray(Vec3(0f, 0f, 0f), Vec3(0f, 1f, 0f)), null, 200))
+    }
+
+    @Test fun bodiesDoNotPassThroughEachOtherOrWalls() {
+        val world = Physics()
+        world.gravity = false
+        world.surfaces = listOf(RoomSurface(SurfaceKind.WALL, Vec3(0f, 0f, -2f), Vec3(0f, 0f, 1f), Vec3(1f, 0f, 0f), 4f, 3f))
+        world.add(BodyShape.SPHERE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        world.add(BodyShape.SPHERE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        world.step(1f / 60)
+        val (a, b) = world.bodies
+        assertTrue((a.position - b.position).length >= a.radius + b.radius - 1e-3f)
+        // Thrown at the wall, it stops in front of it.
+        world.clear()
+        world.add(BodyShape.SPHERE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f))
+        world.handle(1, PointerPhase.DOWN, Ray(Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f)), null, 0)
+        world.handle(1, PointerPhase.MOVE, Ray(Vec3(0f, 0f, 0.3f), Vec3(0f, 0f, -1f)), null, 20)
+        world.handle(1, PointerPhase.MOVE, Ray(Vec3(0f, 0f, -0.2f), Vec3(0f, 0f, -1f)), null, 60)
+        world.handle(1, PointerPhase.UP, Ray(Vec3(0f, 0f, -0.2f), Vec3(0f, 0f, -1f)), null, 60)
+        repeat(120) { world.step(1f / 60); assertTrue(world.bodies.single().position.z >= -2f + 0.12f - 1e-3f) }
+    }
 }

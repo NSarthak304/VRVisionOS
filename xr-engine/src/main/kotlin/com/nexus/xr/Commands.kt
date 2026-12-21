@@ -107,6 +107,11 @@ enum class Act(val group: String, vararg val phrases: String) {
     DRIVE_MODE("view", "drive mode", "car mode", "travel mode"),
     PIN_WALLS("view", "pin to walls", "pin to wall", "stick to walls", "stick to wall", "pin windows"),
     SCAN_ROOM("view", "scan room", "scan the room", "room scan"),
+    GRAVITY_ON("view", "gravity on", "turn on gravity", "turn gravity on", "drop objects"),
+    GRAVITY_OFF("view", "gravity off", "turn off gravity", "turn gravity off", "zero gravity", "float objects"),
+    ADD_CUBE("view", "add cube", "add a cube", "new cube"),
+    ADD_SPHERE("view", "add ball", "add a ball", "add sphere", "add a sphere", "new ball"),
+    CLEAR_OBJECTS("view", "clear objects", "remove objects", "remove all objects"),
 
     // Capture and system
     START_RECORDING("system", "start recording", "record video"),
@@ -366,6 +371,7 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
             AppType.CONVERTER to set("converter", "unit converter"),
             AppType.GAMES to set("games", "game"),
             AppType.STORE to set("app store", "store", "play store", "f droid"),
+            AppType.OBJECTS to set("3d objects", "objects", "3d", "shapes"),
             AppType.WEATHER to set("weather"),
             AppType.VOICE to set("voice", "voice control"),
             AppType.ASSISTANT to set("assistant")

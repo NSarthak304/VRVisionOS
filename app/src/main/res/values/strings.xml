@@ -466,6 +466,19 @@
     <string name="six_dof">6DoF: position and direction</string>
     <string name="walk_mode">Walk mode (6DoF)</string>
     <string name="app_store">App Store</string>
+    <string name="app_objects">3D Objects</string>
+    <string name="objects_help">Add solid shapes to your room. Gravity pulls only on these, never on windows. Pinch one to pick it up, or look at it and tap in the headset. Let go while moving to throw it.</string>
+    <string name="objects_cube">Add cube</string>
+    <string name="objects_sphere">Add ball</string>
+    <string name="objects_clear">Clear all</string>
+    <string name="objects_gravity_on">Gravity: On</string>
+    <string name="objects_gravity_off">Gravity: Off</string>
+    <string name="objects_gravity_said_on">Gravity on. 3D objects fall to the floor; windows stay put.</string>
+    <string name="objects_gravity_said_off">Gravity off. 3D objects float where they are.</string>
+    <plurals name="objects_count">
+        <item quantity="one">%d object in the room</item>
+        <item quantity="other">%d objects in the room</item>
+    </plurals>
     <string name="store_search_hint">Search apps</string>
     <string name="store_all">All</string>
     <string name="store_install">Install</string>

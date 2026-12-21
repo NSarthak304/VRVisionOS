@@ -195,6 +195,7 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_nearer, R.string.crown_more) { shell.turnCrown(1) }
             tile(R.drawable.ic_ui_launcher, R.string.floating_home, settings.floatingHome) { settings.floatingHome = !settings.floatingHome }
             tile(R.drawable.ic_ui_bright, R.string.torch, shell.isTorch()) { shell.toggleTorch() }
+            iconKey(R.drawable.ic_ui_assistant, shell.aiLabel()) { shell.nextAi(); build(); refresh() }
         }
         line {
             tile(R.drawable.ic_ui_reload, R.string.ctl_recenter) { shell.recenter() }

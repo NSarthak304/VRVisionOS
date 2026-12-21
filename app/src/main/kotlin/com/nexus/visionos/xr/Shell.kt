@@ -108,6 +108,10 @@ interface Shell {
     /** The phone's flashlight, for tracking hands in a dark room. */
     fun toggleTorch()
     fun isTorch(): Boolean
+    /** The AI service and model that answers, for example "Claude · Opus 5.5". */
+    fun aiLabel(): String
+    /** Moves on to the next AI model that has a key, then to the next service. */
+    fun nextAi()
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

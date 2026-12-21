@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.nexus.ai.AiProvider
 import com.nexus.visionos.phone.darkBars
 import com.nexus.visionos.phone.toggle
 import com.nexus.voice.ElevenLabsApi
@@ -69,6 +70,27 @@ class SettingsActivity : ComponentActivity() {
             }
 
             label(getString(R.string.llm_section), 20f)
+            label(getString(R.string.ai_provider_note))
+            val provider = label()
+            fun showProvider() {
+                val p = settings.provider
+                provider.text = getString(R.string.ai_provider_now, p.label, AiProvider.modelLabel(settings.modelFor(p)).ifEmpty { "—" })
+            }
+            showProvider()
+            button(getString(R.string.ai_choose_provider)) {
+                val all = AiProvider.entries
+                pick(all.map { it.label }) { settings.aiProvider = all[it].id; showProvider() }
+            }
+            button(getString(R.string.ai_choose_model)) {
+                val p = settings.provider
+                if (p.models.isEmpty()) toast(getString(R.string.ai_custom_model_hint))
+                else pick(p.models.map { "${AiProvider.modelLabel(it)}\n$it" }) { settings.setModel(p, p.models[it]); showProvider() }
+            }
+            label(getString(R.string.ai_gemini), 17f)
+            keyEditor(SecretStore.GEMINI, R.string.ai_gemini_key)
+            label(getString(R.string.ai_claude), 17f)
+            keyEditor(SecretStore.CLAUDE, R.string.ai_claude_key)
+            label(getString(R.string.ai_custom), 17f)
             label(getString(R.string.llm_note))
             val url = field(R.string.llm_url, settings.llmBaseUrl)
             val model = field(R.string.llm_model, settings.llmModel)

@@ -1,6 +1,7 @@
 package com.nexus.visionos
 
 import android.content.Context
+import com.nexus.ai.AiProvider
 import com.nexus.voice.ElevenLabsConfig
 import com.nexus.voice.Language
 
@@ -20,6 +21,24 @@ class Settings(context: Context) {
     var bargeIn get() = prefs.getBoolean("bargeIn", true); set(v) = prefs.edit().putBoolean("bargeIn", v).apply()
     var llmBaseUrl get() = text("llmBaseUrl"); set(v) = save("llmBaseUrl", v)
     var llmModel get() = text("llmModel"); set(v) = save("llmModel", v)
+    /** Which AI service answers: "gemini", "claude" or "custom" (the OpenAI-compatible address above). */
+    var aiProvider get() = text("aiProvider", if (llmBaseUrl.isNotBlank()) "custom" else "gemini"); set(v) = save("aiProvider", v)
+    var geminiModel get() = text("geminiModel", AiProvider.GEMINI.defaultModel); set(v) = save("geminiModel", v)
+    var claudeModel get() = text("claudeModel", AiProvider.CLAUDE.defaultModel); set(v) = save("claudeModel", v)
+
+    val provider get() = AiProvider.of(aiProvider)
+
+    fun modelFor(provider: AiProvider) = when (provider) {
+        AiProvider.GEMINI -> geminiModel
+        AiProvider.CLAUDE -> claudeModel
+        AiProvider.CUSTOM -> llmModel
+    }
+
+    fun setModel(provider: AiProvider, model: String) = when (provider) {
+        AiProvider.GEMINI -> geminiModel = model
+        AiProvider.CLAUDE -> claudeModel = model
+        AiProvider.CUSTOM -> llmModel = model
+    }
 
     val selectedLanguage: Language?
         get() = Language.entries.firstOrNull { it.code == language }

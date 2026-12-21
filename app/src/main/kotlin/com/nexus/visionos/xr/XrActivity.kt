@@ -23,6 +23,8 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.KeyEvent
+import com.nexus.ai.AiProvider
+import com.nexus.visionos.SecretStore
 import com.nexus.visionos.SystemStt
 import com.nexus.voice.Language
 import kotlinx.coroutines.TimeoutCancellationException
@@ -1101,6 +1103,47 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun isTorch() = camera.torch
+
+    override fun aiLabel() = voice.llm.label
+
+    /** Every service and model this phone can use right now, in Settings order. */
+    private fun aiChoices(): List<Pair<AiProvider, String>> = AiProvider.entries.flatMap { p ->
+        when {
+            p == AiProvider.CUSTOM -> if (voice.settings.llmBaseUrl.isNotBlank() && voice.settings.llmModel.isNotBlank())
+                listOf(p to voice.settings.llmModel) else emptyList()
+            voice.secrets.has(SecretStore.keyFor(p)) -> p.models.map { p to it }
+            else -> emptyList()
+        }
+    }
+
+    override fun nextAi() {
+        val choices = aiChoices()
+        if (choices.isEmpty()) return say(getString(R.string.ai_no_key, voice.settings.provider.label), 6000)
+        val now = voice.settings.provider.let { it to voice.settings.modelFor(it) }
+        val (provider, model) = choices[(choices.indexOf(now) + 1) % choices.size]
+        useAi(provider, model)
+    }
+
+    private fun useAi(provider: AiProvider, model: String) {
+        voice.settings.aiProvider = provider.id
+        voice.settings.setModel(provider, model)
+        if (provider != AiProvider.CUSTOM && !voice.secrets.has(SecretStore.keyFor(provider))) {
+            say(getString(R.string.ai_no_key, provider.label), 6000)
+        } else {
+            say(getString(R.string.ai_switched, voice.llm.label))
+        }
+    }
+
+    /** "Switch to Claude Haiku", "use Gemini", "change the model to Sonnet". */
+    private fun switchAiBySpeech(text: String): Boolean {
+        val lower = text.lowercase().trim()
+        if (!AI_SWITCH.containsMatchIn(lower)) return false
+        // "Switch on the flash" is the flashlight, so the sentence must also be about the AI.
+        if (lower.split(Regex("[^\\p{L}\\p{N}]+")).none { it in AI_WORDS }) return false
+        val (provider, model) = AiProvider.match(lower) ?: return false
+        useAi(provider, model)
+        return true
+    }
 
     /** Home comes to where the viewer looks, whether it was closed, minimized or behind them. */
     private fun homeHere() {
@@ -2480,6 +2523,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             say("▶ " + routine.name)
             return runSteps(routine.steps)
         }
+        if (switchAiBySpeech(text)) {
+            aiHeld = null
+            commands.forget()
+            return
+        }
         val result = commands.handle(text, SystemClock.uptimeMillis())
         if (result == null && offerPhoneApp(text)) {
             aiHeld = null
@@ -3076,6 +3124,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun exit() { finish() }
 
     companion object {
+        /** A request to change the AI model starts with one of these verbs. */
+        private val AI_SWITCH = Regex("^(switch|change|use|set)\\b")
+        private val AI_WORDS = setOf("ai", "model", "claude", "gemini", "opus", "sonnet", "haiku", "fable", "argon")
         const val EXTRA_HEADSET = "headset"
         const val EXTRA_NATIVE = "native"
         /** The name of a built-in app to open in front. */

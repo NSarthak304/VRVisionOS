@@ -1,5 +1,7 @@
 package com.nexus.visionos
 
+import com.nexus.ai.AiProvider
+import com.nexus.ai.AnthropicProtocol
 import com.nexus.ai.ChatTurn
 import com.nexus.ai.ConversationMemory
 import com.nexus.ai.OpenAiProtocol
@@ -30,7 +32,13 @@ class LlmClient(
     private val secrets: SecretStore,
     private val echoPrefix: () -> String
 ) {
-    val configured get() = settings.llmBaseUrl.isNotBlank() && settings.llmModel.isNotBlank()
+    val configured get() = when (val p = settings.provider) {
+        AiProvider.CUSTOM -> settings.llmBaseUrl.isNotBlank() && settings.llmModel.isNotBlank()
+        else -> settings.modelFor(p).isNotBlank() && secrets.has(SecretStore.keyFor(p))
+    }
+
+    /** "Claude · Sonnet 5.5", for the Control Center and spoken confirmations. */
+    val label get() = settings.provider.let { "${it.label} · ${AiProvider.modelLabel(settings.modelFor(it))}" }
 
     private val memory = ConversationMemory()
 
@@ -46,25 +54,55 @@ class LlmClient(
     fun reply(
         userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList()
     ): Flow<String> {
-        val base = settings.llmBaseUrl
-        val model = settings.llmModel
-        if (base.isBlank() || model.isBlank()) return flow { emit("${echoPrefix()} $userText") }
+        if (!configured) return flow { emit("${echoPrefix()} $userText") }
+        val provider = settings.provider
+        val model = settings.modelFor(provider)
+        val key = secrets.get(SecretStore.keyFor(provider))
         return channelFlow {
-            val builder = Request.Builder().url(OpenAiProtocol.endpoint(base))
-                .post(OpenAiProtocol.request(model, userText, system, history).toRequestBody("application/json".toMediaType()))
-            secrets.get(SecretStore.LLM)?.let { builder.header("Authorization", "Bearer $it") }
-            client.execute(builder.build()) { response ->
-                if (!response.isSuccessful) throw IOException("AI provider returned HTTP ${response.code}")
+            val request = if (provider == AiProvider.CLAUDE) {
+                Request.Builder().url(AnthropicProtocol.ENDPOINT)
+                    .post(AnthropicProtocol.request(model, userText, system, history).toRequestBody(JSON))
+                    .header("x-api-key", key ?: throw IOException("Add your Claude API key in Settings"))
+                    .header("anthropic-version", AnthropicProtocol.VERSION)
+                    .apply { if (AnthropicProtocol.usesFallback(model)) header("anthropic-beta", AnthropicProtocol.FALLBACK_BETA) }
+                    .build()
+            } else {
+                val base = if (provider == AiProvider.GEMINI) AiProvider.GEMINI_BASE else settings.llmBaseUrl
+                Request.Builder().url(OpenAiProtocol.endpoint(base))
+                    .post(OpenAiProtocol.request(model, userText, system, history).toRequestBody(JSON))
+                    .apply { key?.let { header("Authorization", "Bearer $it") } }
+                    .build()
+            }
+            client.execute(request) { response ->
+                if (!response.isSuccessful) throw IOException(failure(provider, response.code))
                 val source = response.body?.source() ?: throw IOException("Empty AI response")
                 var received = false
+                var refused = false
                 while (true) {
                     val line = source.readUtf8Line() ?: break
                     currentCoroutineContext().ensureActive()
-                    if (OpenAiProtocol.isDone(line)) break
-                    OpenAiProtocol.delta(line)?.let { received = true; send(it) }
+                    if (provider == AiProvider.CLAUDE) {
+                        AnthropicProtocol.error(line)?.let { throw IOException("Claude: $it") }
+                        if (AnthropicProtocol.stopReason(line) == "refusal") refused = true
+                        if (AnthropicProtocol.isDone(line)) break
+                        AnthropicProtocol.delta(line)?.let { received = true; send(it) }
+                    } else {
+                        if (OpenAiProtocol.isDone(line)) break
+                        OpenAiProtocol.delta(line)?.let { received = true; send(it) }
+                    }
                 }
+                if (refused && !received) throw IOException("${provider.label} declined to answer that")
                 if (!received) throw IOException("The AI provider sent no streamed text")
             }
         }.buffer(Channel.UNLIMITED).flowOn(Dispatchers.IO)
     }
+
+    private fun failure(provider: AiProvider, code: Int) = when (code) {
+        401, 403 -> "${provider.label} rejected the API key (HTTP $code)"
+        404 -> "${provider.label} does not know the model ${settings.modelFor(provider)}"
+        429 -> "${provider.label} is rate limiting this key, try again shortly"
+        else -> "AI provider returned HTTP $code"
+    }
+
+    private companion object { val JSON = "application/json".toMediaType() }
 }

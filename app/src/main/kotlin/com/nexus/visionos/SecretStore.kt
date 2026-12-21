@@ -50,6 +50,14 @@ class SecretStore(context: Context) {
     companion object {
         const val ELEVENLABS = "elevenlabs_api_key"
         const val LLM = "llm_api_key"
+        const val GEMINI = "gemini_api_key"
+        const val CLAUDE = "claude_api_key"
+
+        fun keyFor(provider: com.nexus.ai.AiProvider) = when (provider) {
+            com.nexus.ai.AiProvider.GEMINI -> GEMINI
+            com.nexus.ai.AiProvider.CLAUDE -> CLAUDE
+            com.nexus.ai.AiProvider.CUSTOM -> LLM
+        }
         private const val ALIAS = "nexus_secrets_v1"
         private const val TRANSFORM = "AES/GCM/NoPadding"
     }

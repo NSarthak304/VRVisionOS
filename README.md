@@ -183,6 +183,10 @@ flowchart LR
 - **AI control:** other sentences go, as text, to the AI model you configure. It can only reply
   with commands from the same list. Presses, Enter, closing everything, paste, cut, clear and
   risky button names (pay, send, delete and similar) need "confirm". Can be turned off.
+- **AI services:** choose Gemini, Claude or any OpenAI-compatible service in Settings, AI model. Each has
+  its own API key, encrypted on the phone with Android Keystore and sent only to that service. Pick a model
+  in Settings, tap the AI tile in Control Center to step through the models you have keys for, or say
+  “switch to Claude Sonnet”, “use Gemini Flash”, “change the model to Haiku”.
 - **Android apps (optional, experimental):** on Android 12 or newer, several installed apps can
   be open at once in Nexus windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
   phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not

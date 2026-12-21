@@ -79,7 +79,13 @@ data class SpatialWindow(
 }
 
 /** BACK and ROTATE exist only on a window running another Android app. */
-enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, RESIZE_LEFT, BACK, ROTATE, LOCK }
+enum class Region {
+    CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, RESIZE_LEFT, BACK, ROTATE, LOCK,
+    /** The ornament beside the window in use: Home, bring here, keyboard and voice. */
+    ORN_HOME, ORN_HERE, ORN_KEYBOARD, ORN_VOICE;
+
+    val isOrnament get() = this == ORN_HOME || this == ORN_HERE || this == ORN_KEYBOARD || this == ORN_VOICE
+}
 
 /** [u] and [v] are content coordinates in [0,1] from the top left (clamped outside it). */
 data class Hit(val windowId: Int, val region: Region, val t: Float, val u: Float, val v: Float)
@@ -93,7 +99,7 @@ data class Control(val region: Region, val x: Float, val y: Float, val halfWidth
  * gap between each. A resize handle hugs each lower corner, clear of the row and the content.
  * Drawing and hit testing share this.
  */
-fun controlLayout(win: SpatialWindow): List<Control> {
+fun controlLayout(win: SpatialWindow, ornament: Boolean = false): List<Control> {
     // The taskbar has only a handle under it, to move it by. It has no close or minimize button.
     if (win.app == AppType.DOCK) return listOf(
         Control(Region.GRAB, 0f, -win.h / 2 - Dock.HANDLE_DROP, (win.w * 0.25f).coerceIn(0.05f, 0.12f), 0.02f)
@@ -111,7 +117,7 @@ fun controlLayout(win: SpatialWindow): List<Control> {
         Control(Region.ROTATE, -(back + 2 * r + gap), y, r, r),
         Control(Region.BACK, -back, y, r, r)
     )
-    return native + listOf(
+    return native + ornamentLayout(win, ornament) + listOf(
         Control(Region.CLOSE, -second, y, r, r),
         Control(Region.MINIMIZE, -first, y, r, r),
         Control(Region.GRAB, 0f, y, grabHalf, r),
@@ -124,6 +130,22 @@ fun controlLayout(win: SpatialWindow): List<Control> {
 }
 
 private const val CORNER = 0.035f
+
+/** Gap between the buttons stacked in an ornament. */
+const val ORNAMENT_GAP = 0.016f
+
+/**
+ * Like a visionOS ornament: a vertical pill of shortcuts floating beside the left edge of the
+ * window in use, clear of its resize corner. Home and the keyboard have none of their own.
+ */
+fun ornamentLayout(win: SpatialWindow, shown: Boolean): List<Control> {
+    if (!shown || win.app == AppType.HOME || win.app.isFixture) return emptyList()
+    val r = SpatialWindow.CONTROL_RADIUS
+    val x = -(win.w / 2 + 2 * CORNER + 0.03f + r)
+    val step = 2 * r + ORNAMENT_GAP
+    val order = listOf(Region.ORN_HOME, Region.ORN_HERE, Region.ORN_KEYBOARD, Region.ORN_VOICE)
+    return order.mapIndexed { i, region -> Control(region, x, (1.5f - i) * step, r, r) }
+}
 
 /** Where a ray meets a window: distance along the ray, then local metres from the centre. */
 fun planeHit(ray: Ray, win: SpatialWindow): Triple<Float, Float, Float>? {
@@ -158,7 +180,7 @@ fun planeHit(ray: Ray, win: SpatialWindow): Triple<Float, Float, Float>? {
 fun contentCoords(win: SpatialWindow, x: Float, y: Float) =
     Pair((x / win.w + 0.5f).coerceIn(0f, 1f), (0.5f - y / win.h).coerceIn(0f, 1f))
 
-fun hitTest(ray: Ray, win: SpatialWindow): Hit? {
+fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false): Hit? {
     val (t, x, y) = planeHit(ray, win) ?: return null
     val halfW = win.w / 2
     val halfH = win.h / 2
@@ -168,7 +190,7 @@ fun hitTest(ray: Ray, win: SpatialWindow): Hit? {
         y < -halfH || abs(x) > halfW -> {
             // Hit areas reach into half of each gap, which forgives an unsteady hand.
             val slack = SpatialWindow.CONTROL_GAP * 0.45f
-            controlLayout(win).firstOrNull {
+            controlLayout(win, ornament).firstOrNull {
                 abs(x - it.x) <= it.halfWidth + slack && abs(y - it.y) <= it.halfHeight + slack
             }?.region ?: return null
         }
@@ -529,7 +551,8 @@ class WindowManager(
     /** The window seen under the ray: closing and minimized windows take no input. */
     fun pick(ray: Ray): Hit? {
         val shown = items.filter { !it.minimized }.map { onScreen(it) }
-        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it) }
+        val inUse = focused?.id
+        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it, it.id == inUse) }
     }
 
     /** Lays visible windows side by side around [headYaw]. */

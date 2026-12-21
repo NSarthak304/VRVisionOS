@@ -92,6 +92,14 @@ class XrSettings(context: Context) {
     var headsetTap by Bool(true)
     /** In the headset, looking at a control for a moment clicks it, for viewers with no button at all. */
     var dwellSelect by Bool(true)
+    /** In the headset, a Bluetooth VR remote or selfie button clicks (volume up, play) and opens Home (volume down). */
+    var vrRemote by Bool(true)
+    /** The Crown: how much of the chosen virtual place fades in over the camera view. */
+    var blend by Decimal(0f, 0f, 1f)
+    /** Home floats without a frame, as on visionOS. */
+    var floatingHome by Bool(true)
+    /** In the headset the keyboard opens larger and its keys click after a shorter look. */
+    var gazeKeyboard by Bool(true)
     var poke by Bool(false)
     var handChoice by Number(0, 0..2)
     var smoothing by Number(1, 0..2)

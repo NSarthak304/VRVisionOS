@@ -135,6 +135,13 @@
     <string name="headset_tap">Screen tap clicks</string>
     <string name="dwell_select">Look to select</string>
     <string name="vr_box_help">In a VR Box: tap the viewer’s button to click what the dot in the middle aims at, and hold it while turning your head to move a window. With no button, rest your gaze on a control until its ring fills.</string>
+    <string name="crown_less">Environment −</string>
+    <string name="crown_more">Environment +</string>
+    <string name="crown_level">Environment %1$d%%</string>
+    <string name="floating_home">Floating Home</string>
+    <string name="vr_remote">VR remote</string>
+    <string name="gaze_keyboard">Gaze keyboard</string>
+    <string name="vr_remote_help">With a Bluetooth VR or selfie remote in the headset: volume up or play clicks where you look, volume down opens Home, next and previous turn the environment in or out like a Digital Crown. Tapping the screen where there is no window also opens Home.</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

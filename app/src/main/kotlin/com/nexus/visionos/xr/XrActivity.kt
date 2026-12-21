@@ -970,6 +970,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         else if (gazing) controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
         // Resting the gaze on one control clicks it, with a ring filling around the cursor meanwhile.
         val dwellKey = if (gazing && !gazeTap && stereo && settings.dwellSelect) dwellTarget() else null
+        // Typing by looking: keys click sooner than other controls.
+        val onKeys = settings.gazeKeyboard && controller.hoveredBy(GAZE_POINTER)?.let { windows.get(it.windowId)?.app } == AppType.KEYBOARD
+        dwell.dwellMs = if (onKeys) KEY_DWELL_MS else DWELL_MS
         if (dwell.update(dwellKey, now)) {
             controller.handle(GAZE_POINTER, PointerPhase.DOWN, centreRay)
             controller.handle(GAZE_POINTER, PointerPhase.UP, centreRay)
@@ -1046,8 +1049,16 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             messages = headsetMessages(intro),
             stereo = base.stereo, passthrough = base.passthrough, quality = base.quality, ipd = base.ipd,
             distortion = base.distortion, cameraTurns = base.cameraTurns, displayDegrees = base.displayDegrees,
-            cameraFov = base.cameraFov, trackedFov = base.trackedFov, blank = halted != null
+            cameraFov = base.cameraFov, trackedFov = base.trackedFov, blank = halted != null,
+            blend = settings.blend, floatingHome = settings.floatingHome
         )
+    }
+
+    /** Home comes to where the viewer looks, whether it was closed, minimized or behind them. */
+    private fun homeHere() {
+        val look = look()
+        val home = windows.find(AppType.HOME) ?: windows.open(AppType.HOME, yawOf(look), pitchOf(look))
+        windows.bringForward(home.id, yawOf(look), pitchOf(look))
     }
 
     private fun runPose(pose: HandPose) {
@@ -1063,12 +1074,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             PoseAction.VOICE -> toggleVoiceControl()
             PoseAction.HEADSET -> { toggleHeadset(); say(label) }
             // Home comes to where the viewer looks, whether it was closed, minimized or behind them.
-            PoseAction.HOME -> {
-                val look = look()
-                val home = windows.find(AppType.HOME) ?: windows.open(AppType.HOME, yawOf(look), pitchOf(look))
-                windows.bringForward(home.id, yawOf(look), pitchOf(look))
-                say(label)
-            }
+            PoseAction.HOME -> { homeHere(); say(label) }
             PoseAction.ANDROID_APPS -> perform(VoiceCommand.Open(AppType.NATIVE_APPS), label)
             else -> action.say?.let { commands.parse(it) }?.let { perform(it, label) }
         }
@@ -1097,6 +1103,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     // Lint mistakes this ordinary Activity method for a library-internal one.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (remoteKey(event)) return true
         // The phone's own volume buttons change what is heard here, and the level shows in the view.
         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
             if (event.action == KeyEvent.ACTION_DOWN) volume(if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
@@ -1733,21 +1740,76 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
      */
     private fun headsetTap(event: MotionEvent) {
         if (!settings.headsetTap) return
-        val ray = lastCentreRay ?: return
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
+            MotionEvent.ACTION_DOWN -> gazePress(PointerPhase.DOWN)
+            MotionEvent.ACTION_UP -> gazePress(PointerPhase.UP)
+            MotionEvent.ACTION_CANCEL -> gazePress(PointerPhase.CANCEL)
+        }
+    }
+
+    /**
+     * Presses or releases at the middle of the view, from the screen or a remote's button. Pressing
+     * where no window is, like the Digital Crown, brings Home in front or puts it away.
+     */
+    private fun gazePress(phase: PointerPhase) {
+        if (halted != null) return
+        val ray = lastCentreRay ?: return
+        when (phase) {
+            PointerPhase.DOWN -> {
+                if (gazeTap) return
+                if (windows.pick(ray) == null) {
+                    toggleInFront(AppType.HOME, look())
+                    return
+                }
                 gazeTap = true
                 controller.handle(GAZE_POINTER, PointerPhase.DOWN, ray)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (gazeTap) {
+            PointerPhase.UP, PointerPhase.CANCEL -> if (gazeTap) {
                 gazeTap = false
-                val phase = if (event.actionMasked == MotionEvent.ACTION_UP) PointerPhase.UP else PointerPhase.CANCEL
                 controller.handle(GAZE_POINTER, phase, ray)
                 // What is still looked at was just clicked, so the dwell does not click it again.
                 controller.handle(GAZE_POINTER, PointerPhase.HOVER, ray)
                 dwell.clicked(dwellTarget())
             }
+            else -> {}
         }
+    }
+
+    /**
+     * Buttons of the Bluetooth remotes sold with VR viewers, inside the headset only. Selfie
+     * remotes send volume up, music remotes play/pause, and some send Enter on the select button.
+     * Returns true when the key was used here.
+     */
+    private fun remoteKey(event: KeyEvent): Boolean {
+        if (!stereo || !settings.vrRemote || halted != null) return false
+        val down = event.action == KeyEvent.ACTION_DOWN
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK,
+            KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_CAMERA -> {
+                if (down && event.repeatCount == 0) gazePress(PointerPhase.DOWN)
+                else if (!down) gazePress(PointerPhase.UP)
+            }
+            KeyEvent.KEYCODE_VOLUME_DOWN -> if (down && event.repeatCount == 0) toggleInFront(AppType.HOME, look())
+            // Next and previous turn the Crown.
+            KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> if (down) turnCrown(1)
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> if (down) turnCrown(-1)
+            else -> return false
+        }
+        return true
+    }
+
+    /** Like the Digital Crown: each step fades the chosen place a little further in or out. */
+    override fun turnCrown(step: Int) {
+        if (!settings.passthrough) {
+            // Fully in a place already: turning down goes back towards the room.
+            if (step > 0) return
+            settings.passthrough = true
+            settings.blend = 1f
+            settingsChanged()
+        }
+        settings.blend = ((settings.blend + step * CROWN_STEP) * 10).roundToInt() / 10f
+        feedback.click()
+        say(getString(R.string.crown_level, (settings.blend * 100).roundToInt()), 1500)
     }
 
     /** What a resting gaze would click: a control in an app, or a button under a window. */
@@ -1756,7 +1818,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         return when (hit.region) {
             Region.CONTENT -> surfaces[hit.windowId]?.takeIf { !it.handOnlyShowing }?.hoverTarget?.let { hit.windowId to it }
             Region.CLOSE, Region.MINIMIZE, Region.NEARER, Region.FARTHER, Region.BACK, Region.ROTATE, Region.LOCK -> hit.windowId to hit.region
-            else -> null
+            else -> if (hit.region.isOrnament) hit.windowId to hit.region else null
         }
     }
 
@@ -1806,6 +1868,21 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Region.NEARER, Region.FARTHER -> stats.distances++
             Region.MINIMIZE -> { stats.minimizes++; feedback.closed(aimAzimuth()) }
             Region.CLOSE -> stats.closes++
+            else -> {}
+        }
+    }
+
+    override fun onOrnament(windowId: Int, region: Region) {
+        val window = windows.get(windowId) ?: return
+        when (region) {
+            Region.ORN_HOME -> homeHere()
+            Region.ORN_HERE -> {
+                if (window.locked) { onLocked(windowId); return }
+                val look = look()
+                windows.bringForward(windowId, yawOf(look), pitchOf(look))
+            }
+            Region.ORN_KEYBOARD -> if (window.app == AppType.NATIVE) nativeKeyboard() else open(AppType.KEYBOARD)
+            Region.ORN_VOICE -> toggleVoiceControl()
             else -> {}
         }
     }
@@ -1863,6 +1940,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             feedback.opened()
         }
         windows.open(app, yawOf(look), pitchOf(look))
+        // Bigger keys are easier to look at one by one in a VR Box.
+        if (app == AppType.KEYBOARD && stereo && settings.gazeKeyboard) {
+            windows.find(AppType.KEYBOARD)?.takeIf { it.scale < GAZE_KEYBOARD_SCALE }?.let {
+                windows.replace(it.copy(scale = GAZE_KEYBOARD_SCALE))
+            }
+        }
         if (app == AppType.BROWSER) tip("browser", R.string.tip_browser)
     }
 
@@ -2928,6 +3011,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         const val EXTRA_ROUTINE = "routine"
         private const val TOUCH_POINTER = 100
         private const val GAZE_POINTER = 101
+        private const val DWELL_MS = 1200L
+        private const val KEY_DWELL_MS = 750L
+        private const val CROWN_STEP = 0.2f
+        private const val GAZE_KEYBOARD_SCALE = 1.3f
         private const val VOICE_POINTER = 102
         private const val AIR_POINTER = 103
         private const val AIR_SHOWN_MS = 8000L

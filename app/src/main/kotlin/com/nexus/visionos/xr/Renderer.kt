@@ -84,7 +84,11 @@ class Scene(
     val cursorColour: Int = 0,
     val lensGrid: Boolean = false,
     /** Set by walk-around tracking, whose camera picture has its own field of view; 0 otherwise. */
-    val trackedFov: Float = 0f
+    val trackedFov: Float = 0f,
+    /** How much of the virtual place shows through the camera view, 0 to 1 (the Crown). */
+    val blend: Float = 0f,
+    /** Home's icons float on a faint glass with no frame or title, as on visionOS. */
+    val floatingHome: Boolean = false
 )
 
 /** Vertical field of view of one eye viewport, the same for the camera view and the virtual places. */
@@ -428,17 +432,15 @@ class XrRenderer(
         if (s.passthrough && hasCameraPicture) {
             bindCameraProgram(s, aspect)
             fullScreen(cameraProgram)
-        } else {
-            skyProgram.use()
-            val t = tan(Math.toRadians(viewFov(s, aspect) / 2.0)).toFloat()
-            skyProgram.set("uTan", t * aspect, t)
-            skyProgram.set("uHead", q.x, q.y, q.z, q.w)
-            // Without a picture the 360° place shows the first one instead.
-            val place = if (s.environment == Places.PHOTO && photoTexture == 0) 0 else s.environment
-            skyProgram.set("uScene", place)
-            if (place == Places.PHOTO) skyProgram.texture("uPhoto", photoTexture, GL_TEXTURE_2D, 1)
-            fullScreen(skyProgram)
-        }
+            // Turning the Crown fades the chosen place in over the room.
+            if (s.blend > 0.01f) {
+                glEnable(GL_BLEND)
+                glBlendColor(0f, 0f, 0f, s.blend.coerceAtMost(1f))
+                glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA)
+                drawSky(s, q, aspect)
+                glDisable(GL_BLEND)
+            }
+        } else drawSky(s, q, aspect)
         if (s.dim > 0.01f) {
             glEnable(GL_BLEND)
             glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
@@ -447,6 +449,18 @@ class XrRenderer(
             fullScreen(flatProgram)
             glDisable(GL_BLEND)
         }
+    }
+
+    private fun drawSky(s: Scene, q: Quat, aspect: Float) {
+        skyProgram.use()
+        val t = tan(Math.toRadians(viewFov(s, aspect) / 2.0)).toFloat()
+        skyProgram.set("uTan", t * aspect, t)
+        skyProgram.set("uHead", q.x, q.y, q.z, q.w)
+        // Without a picture the 360° place shows the first one instead.
+        val place = if (s.environment == Places.PHOTO && photoTexture == 0) 0 else s.environment
+        skyProgram.set("uScene", place)
+        if (place == Places.PHOTO) skyProgram.texture("uPhoto", photoTexture, GL_TEXTURE_2D, 1)
+        fullScreen(skyProgram)
     }
 
     private fun bindCameraProgram(s: Scene, aspect: Float) {
@@ -633,11 +647,12 @@ class XrRenderer(
         val rim = 0.012f
         // The taskbar is a plain bar, with no title above it.
         val bare = win.app == AppType.DOCK
+        val floating = s.floatingHome && win.app == AppType.HOME
         val panelTop = if (bare) halfH else halfH + SpatialWindow.BAR
         val panelW = win.w + rim * 2
         val panelH = panelTop + halfH + rim * 2
 
-        if (s.quality > 0) {
+        if (s.quality > 0 && !floating) {
             val m = 0.07f
             shadowProgram.use()
             shadowProgram.set("uSize", panelW + m * 2, panelH + m * 2)
@@ -646,7 +661,7 @@ class XrRenderer(
             drawQuad(shadowProgram, win, -halfW - rim - m, -halfH - rim - m - 0.025f, halfW + rim + m, panelTop + rim + m - 0.025f)
         }
 
-        glass(s, blurred, viewportW, viewportH, panelW, panelH, 0.062f, if (win.id == s.focusedId) 0.55f else 0f, alpha)
+        glass(s, blurred, viewportW, viewportH, panelW, panelH, 0.062f, if (win.id == s.focusedId && !floating) 0.55f else 0f, if (floating) alpha * 0.3f else alpha)
         drawQuad(glassProgram, win, -halfW - rim, -halfH - rim, halfW + rim, panelTop + rim)
 
         slots[win.id]?.external?.takeIf { it.hasFrame }?.let { content ->
@@ -658,7 +673,7 @@ class XrRenderer(
             drawQuad(contentProgram, win, -halfW, -halfH, halfW, halfH)
         }
 
-        if (!bare) {
+        if (!bare && !floating) {
             val title = title(win, s.titles[win.id].orEmpty())
             val titleHalf = (title.width / 640f / 2).coerceAtMost(halfW)
             textureProgram.use()
@@ -667,8 +682,19 @@ class XrRenderer(
             drawQuad(textureProgram, win, -titleHalf, halfH, titleHalf, panelTop)
         }
 
+        // The ornament: one tall glass pill behind its buttons, beside the window in use.
+        val ornament = ornamentLayout(win, win.id == s.focusedId)
+        if (ornament.isNotEmpty()) {
+            val pad = 0.012f
+            val x = ornament.first().x
+            val r = ornament.first().halfWidth + pad
+            val top = ornament.maxOf { it.y + it.halfHeight } + pad
+            val bottom = ornament.minOf { it.y - it.halfHeight } - pad
+            glass(s, blurred, viewportW, viewportH, r * 2, top - bottom, r, 0f, alpha)
+            drawQuad(glassProgram, win, x - r, bottom, x + r, top)
+        }
         // Separate glass buttons under the window, each with its own space.
-        for (control in controlLayout(win)) {
+        for (control in controlLayout(win, win.id == s.focusedId)) {
             val aimed = (win.id to control.region) in s.highlights
             val grow = if (aimed) 1.16f else 1f
             val hw = control.halfWidth * grow
@@ -682,6 +708,10 @@ class XrRenderer(
                 Region.BACK -> R.drawable.ic_ui_back
                 Region.ROTATE -> R.drawable.ic_ui_rotate
                 Region.LOCK -> R.drawable.ic_ui_lock
+                Region.ORN_HOME -> R.drawable.ic_ui_launcher
+                Region.ORN_HERE -> R.drawable.ic_ui_center
+                Region.ORN_KEYBOARD -> R.drawable.ic_ui_keyboard
+                Region.ORN_VOICE -> R.drawable.ic_ui_mic
                 else -> 0
             }
             if (control.region == Region.GRAB) hh = 0.013f * grow

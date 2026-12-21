@@ -135,6 +135,13 @@
     <string name="headset_tap">لمس الشاشة ينقر</string>
     <string name="dwell_select">النظر للاختيار</string>
     <string name="vr_box_help">في نظارة VR Box: اضغط زر النظارة للنقر على ما تشير إليه النقطة في المنتصف، واستمر بالضغط مع تحريك رأسك لنقل نافذة. بدون زر، ثبّت نظرك على العنصر حتى تمتلئ الحلقة.</string>
+    <string name="crown_less">البيئة −</string>
+    <string name="crown_more">البيئة +</string>
+    <string name="crown_level">البيئة %1$d%%</string>
+    <string name="floating_home">الرئيسية العائمة</string>
+    <string name="vr_remote">ريموت VR</string>
+    <string name="gaze_keyboard">لوحة مفاتيح بالنظر</string>
+    <string name="vr_remote_help">مع ريموت بلوتوث للنظارة أو للسيلفي: رفع الصوت أو التشغيل ينقر حيث تنظر، وخفض الصوت يفتح الرئيسية، والتالي والسابق يزيدان البيئة أو يقللانها مثل التاج الرقمي. لمس الشاشة حيث لا توجد نافذة يفتح الرئيسية أيضاً.</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

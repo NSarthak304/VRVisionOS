@@ -1795,4 +1795,44 @@ class XrTest {
         near(Vec3(before.x * c + before.z * s, before.y, before.z * c - before.x * s), after.point(0f, 0f))
         assertEquals(free.yaw, m.get(free.id)!!.yaw, 0f)
     }
+
+    @Test fun theWindowInUseHasAnOrnamentOfShortcuts() {
+        val m = WindowManager()
+        val pressed = mutableListOf<Pair<Int, Region>>()
+        val c = InteractionController(m, object : InteractionListener {
+            override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) {}
+            override fun onClosed(windowId: Int) {}
+            override fun onOrnament(windowId: Int, region: Region) { pressed += windowId to region }
+        })
+        val back = m.open(AppType.NOTES, 0.9f)
+        val front = m.open(AppType.CLOCK, -0.9f)
+        assertEquals(front.id, m.focused?.id)
+        for (region in listOf(Region.ORN_HOME, Region.ORN_HERE, Region.ORN_KEYBOARD, Region.ORN_VOICE)) {
+            val b = ornamentLayout(m.get(front.id)!!, true).first { it.region == region }
+            val at = Ray(Vec3(0f, 0f, 0f), m.get(front.id)!!.point(b.x, b.y).normalized())
+            c.handle(1, PointerPhase.DOWN, at); c.handle(1, PointerPhase.UP, at)
+        }
+        assertEquals(listOf(Region.ORN_HOME, Region.ORN_HERE, Region.ORN_KEYBOARD, Region.ORN_VOICE), pressed.map { it.second })
+        assertTrue(pressed.all { it.first == front.id })
+        // A window not in use shows none, so nothing is hit where its ornament would be.
+        val ghost = ornamentLayout(m.get(back.id)!!, true).first()
+        assertNull(m.pick(Ray(Vec3(0f, 0f, 0f), m.get(back.id)!!.point(ghost.x, ghost.y).normalized()))?.region?.takeIf { it.isOrnament })
+        // Home and the keyboard have none.
+        assertTrue(ornamentLayout(m.open(AppType.HOME, 0f), true).isEmpty())
+        assertTrue(ornamentLayout(m.open(AppType.KEYBOARD, 0f), true).isEmpty())
+    }
+
+    @Test fun ornamentsStayClearOfTheCornerAndEachOther() {
+        for (app in AppType.entries.filter { it != AppType.DOCK }) for (scale in listOf(0.5f, 1f, 2.2f)) {
+            val w = WindowManager().open(app, 0f).copy(scale = scale)
+            val all = controlLayout(w, ornament = true)
+            val (ornament, rest) = all.partition { it.region.isOrnament }
+            for ((a, b) in ornament.sortedBy { it.y }.zipWithNext()) assertTrue(b.y - b.halfHeight - (a.y + a.halfHeight) >= ORNAMENT_GAP - 1e-4f)
+            for (o in ornament) for (b in rest) assertTrue(
+                "$app $scale ${o.region} ${b.region}",
+                kotlin.math.abs(o.x - b.x) >= o.halfWidth + b.halfWidth + 0.025f || kotlin.math.abs(o.y - b.y) >= o.halfHeight + b.halfHeight + 0.025f
+            )
+            for (o in ornament) assertEquals(o.region, hitTest(Ray(Vec3(0f, 0f, 0f), w.point(o.x, o.y).normalized()), w, true)?.region)
+        }
+    }
 }

@@ -21,6 +21,8 @@ interface InteractionListener {
     fun onLocked(windowId: Int) {}
     /** The pin under a window was pressed: lock it in place, or free it again. */
     fun onLockButton(windowId: Int) {}
+    /** A button in the ornament beside the window in use was pressed. */
+    fun onOrnament(windowId: Int, region: Region) {}
 }
 
 /**
@@ -218,6 +220,7 @@ class InteractionController(private val windows: WindowManager, private val list
             Region.MINIMIZE -> windows.minimize(win.id)
             Region.BACK -> listener.onBack(win.id)
             Region.LOCK -> listener.onLockButton(win.id)
+            Region.ORN_HOME, Region.ORN_HERE, Region.ORN_KEYBOARD, Region.ORN_VOICE -> listener.onOrnament(win.id, button.region)
             // Swaps the sides, so a tall (portrait) window becomes a wide (landscape) one and back.
             Region.ROTATE -> windows.replace(win.copy(width = win.height, height = win.width))
             Region.NEARER -> windows.replace(win.copy(distance = (win.distance - 0.2f).coerceAtLeast(0.9f)))

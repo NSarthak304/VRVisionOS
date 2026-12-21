@@ -101,6 +101,8 @@ interface Shell {
     fun microphoneUse(): MicUse
 
     fun recenter()
+    /** Fades the chosen virtual place further in (positive) or out, like the Digital Crown. */
+    fun turnCrown(step: Int)
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

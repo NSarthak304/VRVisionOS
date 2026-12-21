@@ -191,6 +191,11 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_nearer, R.string.immersion_more) { settings.dim += 0.2f }
         }
         line {
+            tile(R.drawable.ic_ui_farther, R.string.crown_less) { shell.turnCrown(-1) }
+            tile(R.drawable.ic_ui_nearer, R.string.crown_more) { shell.turnCrown(1) }
+            tile(R.drawable.ic_ui_launcher, R.string.floating_home, settings.floatingHome) { settings.floatingHome = !settings.floatingHome }
+        }
+        line {
             tile(R.drawable.ic_ui_reload, R.string.ctl_recenter) { shell.recenter() }
             tile(R.drawable.ic_ui_launcher, R.string.ctl_arrange) { shell.arrange() }
             tile(R.drawable.ic_ui_media, R.string.cinema) { shell.toggleCinema() }
@@ -293,6 +298,12 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ named(R.string.headset_tap, onOff(settings.headsetTap)) }) { settings.headsetTap = !settings.headsetTap }
             option({ named(R.string.dwell_select, onOff(settings.dwellSelect)) }) { settings.dwellSelect = !settings.dwellSelect }
         }
+        row(height = context.px(52)) {
+            option({ named(R.string.vr_remote, onOff(settings.vrRemote)) }) { settings.vrRemote = !settings.vrRemote }
+            option({ named(R.string.gaze_keyboard, onOff(settings.gazeKeyboard)) }) { settings.gazeKeyboard = !settings.gazeKeyboard }
+            option({ named(R.string.floating_home, onOff(settings.floatingHome)) }) { settings.floatingHome = !settings.floatingHome }
+        }
+        text(context.getString(R.string.vr_remote_help), 11f).alpha = 0.7f
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {
             iconKey(R.drawable.ic_ui_farther) { less(); shell.settingsChanged(); refresh() }

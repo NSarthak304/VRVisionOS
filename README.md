@@ -187,6 +187,11 @@ flowchart LR
   its own API key, encrypted on the phone with Android Keystore and sent only to that service. Pick a model
   in Settings, tap the AI tile in Control Center to step through the models you have keys for, or say
   “switch to Claude Sonnet”, “use Gemini Flash”, “change the model to Haiku”.
+- **AI helpers:** say “what's this?” or “summarize this page”, or use Ask AI about window in Control Center, and a
+  picture of the window you look at goes to the chosen model with your question. The keyboard's AI key fixes,
+  shortens or translates the selected text in place, or summarises or explains it aloud. Window picture in Control
+  Center saves the window you look at to Photos. Dictation can be tidied by the AI, AI answers can be spoken, and
+  holding the remote's Home key talks to the assistant.
 - **Android apps (optional, experimental):** on Android 12 or newer, several installed apps can
   be open at once in Nexus windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
   phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not

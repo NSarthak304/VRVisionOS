@@ -247,6 +247,28 @@ class XrRenderer(
         postToMain(then)
     }
 
+    /**
+     * Copies the latest frame of one window into a bitmap, or null when it has none yet.
+     * [done] runs on the main thread.
+     */
+    fun snapshotWindow(id: Int, done: (android.graphics.Bitmap?) -> Unit) = view.queueEvent {
+        val slot = slots[id]
+        val surface = slot?.external?.surface?.takeIf { it.isValid && slot.external?.hasFrame == true }
+        val w = slot?.width ?: 0
+        val h = slot?.height ?: 0
+        postToMain {
+            if (surface == null || w <= 0 || h <= 0) done(null)
+            else {
+                val bitmap = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+                runCatching {
+                    android.view.PixelCopy.request(surface, bitmap, { result ->
+                        done(if (result == android.view.PixelCopy.SUCCESS) bitmap else null)
+                    }, android.os.Handler(android.os.Looper.getMainLooper()))
+                }.onFailure { done(null) }
+            }
+        }
+    }
+
     fun destroyWindow(id: Int) = view.queueEvent {
         slots.remove(id)?.external?.let(::release)
         titles.remove(id)?.let { glDeleteTextures(1, intArrayOf(it.texture), 0) }

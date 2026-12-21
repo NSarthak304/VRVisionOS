@@ -43,6 +43,21 @@ private fun publish(context: Context, uri: Uri) {
     context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
 }
 
+/** Saves an upright picture, such as a window snapshot, as a PNG in the gallery. Call off the main thread. */
+fun savePicture(context: Context, picture: Bitmap): Boolean {
+    var uri: Uri? = null
+    return try {
+        uri = newEntry(context, video = false) ?: return false
+        context.contentResolver.openOutputStream(uri)!!.use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        publish(context, uri)
+        true
+    } catch (e: Exception) {
+        Log.e("NexusXR", "Window picture failed", e)
+        uri?.let { context.contentResolver.delete(it, null, null) }
+        false
+    }
+}
+
 /** Saves raw bottom-up RGBA pixels as a PNG in the gallery. Call off the main thread. */
 fun savePhoto(context: Context, pixels: ByteBuffer, width: Int, height: Int): Boolean {
     var uri: Uri? = null

@@ -63,4 +63,12 @@ class SseTest {
         assertEquals(AiProvider.GEMINI to "gemini-3.8-flash", AiProvider.match("use Gemini"))
         assertNull(AiProvider.match("open photos"))
     }
+
+    @Test fun imagesGoBeforeTheQuestion() {
+        val claude = AnthropicProtocol.request("claude-opus-5-5", "what is this?", jpegBase64 = "QUJD")
+        assertTrue(claude.contains("\"media_type\":\"image/jpeg\"") && claude.indexOf("QUJD") < claude.indexOf("what is this?"))
+        val gemini = OpenAiProtocol.request("gemini-3.8-flash", "what is this?", jpegBase64 = "QUJD")
+        assertTrue(gemini.contains("data:image/jpeg;base64,QUJD") && gemini.indexOf("QUJD") < gemini.indexOf("what is this?"))
+        assertFalse(OpenAiProtocol.request("m", "plain").contains("image_url"))
+    }
 }

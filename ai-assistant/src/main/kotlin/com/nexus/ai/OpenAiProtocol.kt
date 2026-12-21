@@ -13,7 +13,8 @@ object OpenAiProtocol {
     const val ASSISTANT_PROMPT = "You are Nexus, a voice assistant. Answer briefly in plain spoken text, in the user's language."
 
     fun request(
-        model: String, userText: String, system: String = ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList()
+        model: String, userText: String, system: String = ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList(),
+        jpegBase64: String? = null
     ): String = buildJsonObject {
         put("model", model)
         put("stream", true)
@@ -26,7 +27,17 @@ object OpenAiProtocol {
                 addJsonObject { put("role", "user"); put("content", turn.user) }
                 addJsonObject { put("role", "assistant"); put("content", turn.assistant) }
             }
-            addJsonObject { put("role", "user"); put("content", userText) }
+            addJsonObject {
+                put("role", "user")
+                if (jpegBase64 == null) put("content", userText)
+                else putJsonArray("content") {
+                    addJsonObject {
+                        put("type", "image_url")
+                        putJsonObject("image_url") { put("url", "data:image/jpeg;base64,$jpegBase64") }
+                    }
+                    addJsonObject { put("type", "text"); put("text", userText) }
+                }
+            }
         }
     }.toString()
 

@@ -198,6 +198,10 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             iconKey(R.drawable.ic_ui_assistant, shell.aiLabel()) { shell.nextAi(); build(); refresh() }
         }
         line {
+            tile(R.drawable.ic_ui_assistant, R.string.ask_window) { shell.askAboutWindow(null) }
+            tile(R.drawable.ic_ui_photos, R.string.window_picture) { shell.screenshotWindow() }
+        }
+        line {
             tile(R.drawable.ic_ui_reload, R.string.ctl_recenter) { shell.recenter() }
             tile(R.drawable.ic_ui_launcher, R.string.ctl_arrange) { shell.arrange() }
             tile(R.drawable.ic_ui_media, R.string.cinema) { shell.toggleCinema() }

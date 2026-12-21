@@ -52,7 +52,8 @@ class LlmClient(
     }
 
     fun reply(
-        userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList()
+        userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList(),
+        jpegBase64: String? = null
     ): Flow<String> {
         if (!configured) return flow { emit("${echoPrefix()} $userText") }
         val provider = settings.provider
@@ -61,7 +62,7 @@ class LlmClient(
         return channelFlow {
             val request = if (provider == AiProvider.CLAUDE) {
                 Request.Builder().url(AnthropicProtocol.ENDPOINT)
-                    .post(AnthropicProtocol.request(model, userText, system, history).toRequestBody(JSON))
+                    .post(AnthropicProtocol.request(model, userText, system, history, jpegBase64 = jpegBase64).toRequestBody(JSON))
                     .header("x-api-key", key ?: throw IOException("Add your Claude API key in Settings"))
                     .header("anthropic-version", AnthropicProtocol.VERSION)
                     .apply { if (AnthropicProtocol.usesFallback(model)) header("anthropic-beta", AnthropicProtocol.FALLBACK_BETA) }
@@ -69,7 +70,7 @@ class LlmClient(
             } else {
                 val base = if (provider == AiProvider.GEMINI) AiProvider.GEMINI_BASE else settings.llmBaseUrl
                 Request.Builder().url(OpenAiProtocol.endpoint(base))
-                    .post(OpenAiProtocol.request(model, userText, system, history).toRequestBody(JSON))
+                    .post(OpenAiProtocol.request(model, userText, system, history, jpegBase64).toRequestBody(JSON))
                     .apply { key?.let { header("Authorization", "Bearer $it") } }
                     .build()
             }

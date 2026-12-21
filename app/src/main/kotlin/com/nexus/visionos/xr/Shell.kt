@@ -39,6 +39,14 @@ class AppRequest(val spoken: String, val packages: List<String>, val id: Int, va
 
 /** What built-in apps may ask of the spatial shell. */
 interface Shell {
+    companion object {
+        const val AI_FIX = 0
+        const val AI_SHORTER = 1
+        const val AI_TRANSLATE = 2
+        const val AI_SUMMARY = 3
+        const val AI_EXPLAIN = 4
+    }
+
     val activity: Activity
     val settings: XrSettings
     val stats: Stats
@@ -112,6 +120,12 @@ interface Shell {
     fun aiLabel(): String
     /** Moves on to the next AI model that has a key, then to the next service. */
     fun nextAi()
+    /** Asks the AI model about the window being looked at, sending a picture of it. Null asks for a description. */
+    fun askAboutWindow(question: String?)
+    /** Runs one of the AI_ actions on the selected text: rewrites replace it, the others answer aloud. */
+    fun aiOnSelection(kind: Int)
+    /** Saves a picture of the window being looked at to Photos. */
+    fun screenshotWindow()
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

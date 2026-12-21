@@ -18,7 +18,8 @@ object AnthropicProtocol {
      */
     fun request(
         model: String, userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT,
-        history: List<ChatTurn> = emptyList(), maxTokens: Int = 4096, effort: String = "low"
+        history: List<ChatTurn> = emptyList(), maxTokens: Int = 4096, effort: String = "low",
+        jpegBase64: String? = null
     ): String = buildJsonObject {
         put("model", model)
         put("max_tokens", maxTokens)
@@ -31,7 +32,19 @@ object AnthropicProtocol {
                 addJsonObject { put("role", "user"); put("content", turn.user) }
                 addJsonObject { put("role", "assistant"); put("content", turn.assistant) }
             }
-            addJsonObject { put("role", "user"); put("content", userText) }
+            addJsonObject {
+                put("role", "user")
+                if (jpegBase64 == null) put("content", userText)
+                else putJsonArray("content") {
+                    addJsonObject {
+                        put("type", "image")
+                        putJsonObject("source") {
+                            put("type", "base64"); put("media_type", "image/jpeg"); put("data", jpegBase64)
+                        }
+                    }
+                    addJsonObject { put("type", "text"); put("text", userText) }
+                }
+            }
         }
     }.toString()
 

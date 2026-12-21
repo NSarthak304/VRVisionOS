@@ -233,6 +233,21 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
             suggest()
         }
     }
+    /** Quick AI actions on the selected text, shown in the suggestion row. */
+    fun showAiActions() {
+        clipping = true
+        suggestions.removeAllViews()
+        suggestions.iconKey(R.drawable.ic_ui_back) { clipping = false; offered = emptyList(); suggest() }
+        for ((kind, label) in listOf(
+            Shell.AI_FIX to R.string.ai_fix, Shell.AI_SHORTER to R.string.ai_shorter, Shell.AI_TRANSLATE to R.string.ai_translate,
+            Shell.AI_SUMMARY to R.string.ai_summary, Shell.AI_EXPLAIN to R.string.ai_explain
+        )) suggestions.key(context.getString(label), 1.8f, 0x9CD2FF) {
+            shell.aiOnSelection(kind)
+            clipping = false
+            offered = emptyList()
+            suggest()
+        }
+    }
     fun render() {
         view.removeAllViews()
         // The edit bar: work on selected text by looking and tapping, with no hardware keyboard.
@@ -244,6 +259,7 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
             key(context.getString(R.string.undo), 1f, 0xC9B6FF) { shell.editAction(android.R.id.undo) }
             key(context.getString(R.string.redo), 1f, 0xC9B6FF) { shell.editAction(android.R.id.redo) }
             key(context.getString(R.string.clipboard), 1.3f, 0xC9B6FF) { clipping = !clipping; if (clipping) showClips() else { offered = emptyList(); suggest() } }
+            key(context.getString(R.string.ai_tile), 1f, 0xC9B6FF) { if (clipping) { clipping = false; offered = emptyList(); suggest() } else showAiActions() }
         }
         view.row(0.9f) { suggestions = this }
         clipping = false

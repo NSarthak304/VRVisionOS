@@ -187,6 +187,11 @@
     <string name="ai_select_first">Select some text first, then choose an AI action.</string>
     <string name="ai_working">Working on the selected text…</string>
     <string name="ai_replaced">Replaced the selection</string>
+    <string name="drop_refused">That window can’t take this. Drop it in empty space to open it on its own.</string>
+    <string name="drop_copied">Copied here</string>
+    <string name="drop_moved">Moved here</string>
+    <string name="drop_failed">Couldn’t put it here. The folder may be read-only.</string>
+    <string name="new_window">New window</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

@@ -12,7 +12,9 @@ import com.nexus.visionos.R
 import com.nexus.xr.Act
 
 /** The video and audio player: a playlist, subtitles, and a screen that can grow very large. */
-internal fun playerApp(context: Context, shell: Shell): SpatialApp {
+internal fun playerApp(context: Context, shell: Shell, start: DragItem? = null): SpatialApp {
+    /** A video dropped on this window plays here only, apart from the shared playlist. */
+    var own: android.net.Uri? = start?.takeIf { it.isPlayable }?.uri
     val video = VideoView(context)
     val caption = TextView(context).apply {
         setTextColor(Color.WHITE)
@@ -33,7 +35,7 @@ internal fun playerApp(context: Context, shell: Shell): SpatialApp {
         val count = shell.videoCount()
         status.text = buildList {
             if (note.isNotEmpty()) add(note)
-            if (count > 1) add(context.getString(R.string.video_of, shell.videoIndex() + 1, count))
+            if (count > 1 && own == null) add(context.getString(R.string.video_of, shell.videoIndex() + 1, count))
             if (shell.subtitles() != null) add(context.getString(R.string.subtitle_shift, "%+.1f".format(shift / 1000f)))
         }.joinToString("  ·  ")
     }
@@ -45,13 +47,13 @@ internal fun playerApp(context: Context, shell: Shell): SpatialApp {
             addView(caption, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = context.px(8) })
         }, LinearLayout.LayoutParams(-1, 0, 1f))
         addView(LinearLayout(context).apply {
-            key(context.getString(R.string.choose_video), 2f) { shell.pickVideo() }
-            iconKey(R.drawable.ic_ui_back) { shell.stepVideo(-1) }
+            key(context.getString(R.string.choose_video), 2f) { own = null; shell.pickVideo() }
+            iconKey(R.drawable.ic_ui_back) { own = null; shell.stepVideo(-1) }
             iconKey(R.drawable.ic_ui_rewind) { video.seekTo((video.currentPosition - 10_000).coerceAtLeast(0)) }
             iconKey(R.drawable.ic_ui_play) { video.start() }
             iconKey(R.drawable.ic_ui_pause) { video.pause() }
             iconKey(R.drawable.ic_ui_skip) { video.seekTo(video.currentPosition + 10_000) }
-            iconKey(R.drawable.ic_ui_forward) { shell.stepVideo(1) }
+            iconKey(R.drawable.ic_ui_forward) { own = null; shell.stepVideo(1) }
         }, LinearLayout.LayoutParams(-1, context.px(52)))
         addView(LinearLayout(context).apply {
             key(context.getString(R.string.subtitles), 2f) { shell.pickSubtitles() }
@@ -69,12 +71,12 @@ internal fun playerApp(context: Context, shell: Shell): SpatialApp {
         prepared = true
         video.start()
     }
-    video.setOnCompletionListener { shell.stepVideo(1) }
+    video.setOnCompletionListener { if (own == null) shell.stepVideo(1) }
     video.setOnErrorListener { _, _, _ -> note = context.getString(R.string.media_error); describe(); true }
     var version = -1
     var showing = ""
     val stop = ticker(200) {
-        val chosen = shell.videoUri()
+        val chosen = own ?: shell.videoUri()
         if (chosen != null && chosen != current) {
             current = chosen
             prepared = false
@@ -95,6 +97,7 @@ internal fun playerApp(context: Context, shell: Shell): SpatialApp {
         }
     }
     return SpatialApp(view) { stop(); video.stopPlayback() }.also {
+        it.drop = { item -> item.isPlayable.also { ok -> if (ok) own = item.uri } }
         it.command = { act ->
             when (act) {
                 Act.PLAY -> video.start()

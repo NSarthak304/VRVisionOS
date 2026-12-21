@@ -68,6 +68,7 @@ import com.nexus.visionos.nativeapps.installedApps
 import com.nexus.visionos.nativeapps.AppIcons
 import com.nexus.xr.AppKeys
 import com.nexus.xr.Hit
+import com.nexus.xr.Ray
 import com.nexus.xr.NativeApps
 import com.nexus.xr.*
 import com.nexus.visionos.nativeapps.NativeAppsActivity
@@ -237,7 +238,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            // Write access lets files be dragged into the folder or between its subfolders.
+            runCatching {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }.recoverCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             settings.folder = uri.toString()
             library++
         }
@@ -1241,6 +1245,49 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         return true
     }
 
+    // ---- Drag and drop between windows ----
+
+    /** What each newly opened window was opened with, until its app is built. */
+    private val openWith = mutableMapOf<Int, DragItem>()
+
+    override fun onDragOutside(windowId: Int) {
+        if (surfaces[windowId]?.dragItem != null) feedback.hover()
+    }
+
+    override fun onDraggedOut(windowId: Int, ray: Ray) {
+        val item = surfaces[windowId]?.dragItem ?: return
+        val target = windows.pick(ray)
+        if (target != null) {
+            if (target.windowId == windowId) return
+            val taken = surfaces[target.windowId]?.drop(item) == true
+            if (taken) feedback.done() else { feedback.refused(); say(getString(R.string.drop_refused)) }
+            return
+        }
+        // Into empty space: the item gets a window of its own where it was let go.
+        val app = when {
+            item.isFolder -> AppType.FILES
+            item.isPicture -> AppType.PHOTOS
+            item.isPlayable -> AppType.MEDIA
+            else -> AppType.FILES
+        }
+        val yaw = kotlin.math.atan2(ray.direction.x, -ray.direction.z)
+        val pitch = kotlin.math.asin(ray.direction.y.coerceIn(-1f, 1f)).coerceIn(-0.7f, 0.7f)
+        val win = windows.openAnother(app, yaw, pitch)
+        windows.replace(win.copy(yaw = yaw, pitch = pitch))
+        openWith[win.id] = item
+        stats.opens++
+        feedback.opened()
+    }
+
+    override fun openAnother(app: AppType) {
+        val look = look()
+        windows.openAnother(app, yawOf(look), pitchOf(look))
+        stats.opens++
+        feedback.opened()
+    }
+
+    override fun filesChanged() { library++ }
+
     /** "Switch to Claude Haiku", "use Gemini", "change the model to Sonnet". */
     private fun switchAiBySpeech(text: String): Boolean {
         val lower = text.lowercase().trim()
@@ -1779,9 +1826,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             surfaceBuiltAt = built
             val width = (win.width * PIXELS_PER_METRE).toInt()
             val height = (win.height * PIXELS_PER_METRE).toInt()
+            val dropped = openWith.remove(win.id)
             val surface = SpatialSurface(
                 this, "nexus-${win.id}", width, height, settings.textScale, { settings.longPressMs.toLong() }, { feedback.hover() }
-            ) { buildApp(it, win.app, this) }
+            ) { buildApp(it, win.app, this, dropped) }
             surfaces[win.id] = surface
             renderer.createWindow(win.id, width, height) { target ->
                 if (surfaces[win.id] === surface) surface.attach(target)

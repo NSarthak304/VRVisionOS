@@ -23,6 +23,10 @@ interface InteractionListener {
     fun onLockButton(windowId: Int) {}
     /** A button in the ornament beside the window in use was pressed. */
     fun onOrnament(windowId: Int, region: Region) {}
+    /** A press on a window's content has been dragged outside the window: a drag and drop has begun. */
+    fun onDragOutside(windowId: Int) {}
+    /** A press that began on [windowId]'s content was let go outside it, along [ray]. */
+    fun onDraggedOut(windowId: Int, ray: Ray) {}
 }
 
 /**
@@ -31,7 +35,7 @@ interface InteractionListener {
  */
 class InteractionController(private val windows: WindowManager, private val listener: InteractionListener) {
     private sealed interface Capture { val windowId: Int }
-    private data class Content(override val windowId: Int, var u: Float, var v: Float) : Capture
+    private data class Content(override val windowId: Int, var u: Float, var v: Float, var outside: Boolean = false) : Capture
     private data class Drag(
         override val windowId: Int, val yawOffset: Float, val pitchOffset: Float, val startYaw: Float, val startPitch: Float
     ) : Capture
@@ -148,6 +152,9 @@ class InteractionController(private val windows: WindowManager, private val list
                 val (u, v) = contentCoords(seen, x, y)
                 capture.u = u
                 capture.v = v
+                val out = abs(x / seen.w) > 0.5f + DROP_MARGIN || abs(y / seen.h) > 0.5f + DROP_MARGIN
+                if (out && !capture.outside) listener.onDragOutside(win.id)
+                capture.outside = out
                 listener.onContentTouch(win.id, TouchAction.MOVE, u, v)
             }
             is Drag -> windows.replace(
@@ -186,9 +193,14 @@ class InteractionController(private val windows: WindowManager, private val list
     private fun release(pointer: Int, ray: Ray, cancelled: Boolean) {
         val capture = captures.remove(pointer) ?: return
         when (capture) {
-            is Content -> listener.onContentTouch(
-                capture.windowId, if (cancelled) TouchAction.CANCEL else TouchAction.UP, capture.u, capture.v
-            )
+            is Content -> {
+                // Let go outside the window: a drop, not a tap on whatever was under the press.
+                val dropped = !cancelled && capture.outside
+                listener.onContentTouch(
+                    capture.windowId, if (cancelled || dropped) TouchAction.CANCEL else TouchAction.UP, capture.u, capture.v
+                )
+                if (dropped) listener.onDraggedOut(capture.windowId, ray)
+            }
             is TwoHand -> captures.entries.removeAll { it.value === capture }
             is Button -> {
                 // Like a normal button: it only fires when released on the same target.
@@ -227,6 +239,11 @@ class InteractionController(private val windows: WindowManager, private val list
             Region.FARTHER -> windows.replace(win.copy(distance = (win.distance + 0.2f).coerceAtMost(3.5f)))
             else -> {}
         }
+    }
+
+    companion object {
+        /** How far past a window's edge, as a share of its size, a drag must go to count as dragged out. */
+        const val DROP_MARGIN = 0.06f
     }
 
     /** Forgets pointers that are gone, so no highlight stays behind. */

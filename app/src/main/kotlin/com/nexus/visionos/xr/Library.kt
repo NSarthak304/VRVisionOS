@@ -55,16 +55,20 @@ private fun ownCaptures(context: Context): List<Uri> = runCatching {
     }
 }.getOrNull().orEmpty()
 
-internal fun photos(context: Context, shell: Shell): SpatialApp {
+internal fun photos(context: Context, shell: Shell, start: DragItem? = null): SpatialApp {
     val pictures = Pictures(context)
     lateinit var body: FrameLayout
     var shown = emptyList<Uri>()
 
     lateinit var grid: () -> Unit
+    /** Showing one dropped picture, which new photos elsewhere must not replace. */
+    var single = false
     fun viewer(index: Int) {
         body.removeAllViews()
         val image = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         pictures.load(shown[index], 1400, image)
+        // Drag the picture out of the window to give it a window of its own.
+        image.draggable(DragItem(shown[index], "", "image/*"))
         body.addView(context.vertical {
             addView(image, LinearLayout.LayoutParams(-1, 0, 1f))
             row(height = context.px(52)) {
@@ -76,6 +80,7 @@ internal fun photos(context: Context, shell: Shell): SpatialApp {
         })
     }
     grid = {
+        single = false
         body.removeAllViews()
         shown = (shell.pickedPhotos() + importedPictures(context) + ownCaptures(context)).distinct()
         if (shown.isEmpty()) body.addView(TextView(context).apply {
@@ -96,6 +101,7 @@ internal fun photos(context: Context, shell: Shell): SpatialApp {
                             setOnClickListener { viewer(index) }
                         }
                         pictures.load(shown[index], 240, thumb)
+                        thumb.draggable(DragItem(shown[index], "", "image/*"))
                         addView(thumb, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(context.px(5), context.px(5), context.px(5), context.px(5)) })
                     }
                     repeat(4 - chunk.size) { addView(View(context), LinearLayout.LayoutParams(0, 1, 1f)) }
@@ -109,6 +115,15 @@ internal fun photos(context: Context, shell: Shell): SpatialApp {
         addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
     }
     var version = -1
-    val stop = ticker(700) { if (version != shell.libraryVersion()) { version = shell.libraryVersion(); grid() } }
-    return SpatialApp(view) { stop(); pictures.close() }
+    /** Shows one dropped picture; the grid button goes back to all of them. */
+    fun showOnly(uri: android.net.Uri) {
+        shown = listOf(uri)
+        single = true
+        viewer(0)
+    }
+    start?.takeIf { it.isPicture }?.let { showOnly(it.uri) }
+    val stop = ticker(700) { if (!single && version != shell.libraryVersion()) { version = shell.libraryVersion(); grid() } }
+    return SpatialApp(view) { stop(); pictures.close() }.also { app ->
+        app.drop = { item -> item.isPicture.also { if (it) showOnly(item.uri) } }
+    }
 }

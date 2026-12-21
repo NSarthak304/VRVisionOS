@@ -24,20 +24,21 @@ import com.nexus.xr.ClipboardHistory
 import com.nexus.xr.WordSuggester
 import java.io.File
 
-fun buildApp(context: Context, type: AppType, shell: Shell): SpatialApp = when (type) {
+/** [item] is what was dropped into empty space to open this window, if anything. */
+fun buildApp(context: Context, type: AppType, shell: Shell, item: DragItem? = null): SpatialApp = when (type) {
     AppType.HOME -> home(context, shell)
     AppType.BROWSER -> browser(context, shell)
     AppType.NOTES -> notes(context, shell)
     AppType.CALCULATOR -> calculator(context)
     AppType.CLOCK -> clock(context, shell)
-    AppType.MEDIA -> playerApp(context, shell)
+    AppType.MEDIA -> playerApp(context, shell, item)
     AppType.SETTINGS -> settingsApp(context, shell)
     AppType.ASSISTANT -> shell.assistant(context)
     AppType.KEYBOARD -> keyboard(context, shell)
     AppType.CENTER -> controlCenter(context, shell)
     AppType.TUTORIAL -> tutorial(context, shell)
-    AppType.PHOTOS -> photos(context, shell)
-    AppType.FILES -> files(context, shell)
+    AppType.PHOTOS -> photos(context, shell, item)
+    AppType.FILES -> files(context, shell, item)
     AppType.CAMERA -> captureApp(context, shell)
     AppType.FIT -> headsetFitApp(context, shell)
     AppType.SPACES -> spacesApp(context, shell)

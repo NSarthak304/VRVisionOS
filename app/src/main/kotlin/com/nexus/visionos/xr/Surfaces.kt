@@ -34,6 +34,31 @@ import com.nexus.xr.PressGate
 import com.nexus.xr.TouchAction
 
 /** Content of a spatial window. */
+/**
+ * Something that can be dragged out of one window and dropped on another, or into empty space to
+ * open it in a window of its own. A phone-folder entry also names its folder so it can be moved.
+ */
+data class DragItem(
+    val uri: android.net.Uri,
+    val name: String,
+    val mime: String,
+    /** The imported copy in My files, when it is one. */
+    val file: java.io.File? = null,
+    /** For an entry of the chosen phone folder: the tree, its own document and the folder it is in. */
+    val tree: android.net.Uri? = null,
+    val documentId: String? = null,
+    val parentId: String? = null,
+    /** For a folder: the way down to it from the chosen folder, as (document id, name) pairs. */
+    val path: List<Pair<String, String>> = emptyList()
+) {
+    val isFolder get() = mime == android.provider.DocumentsContract.Document.MIME_TYPE_DIR
+    val isPicture get() = mime.startsWith("image/")
+    val isPlayable get() = mime.startsWith("video/") || mime.startsWith("audio/")
+}
+
+/** Makes this view draggable out of its window. */
+fun View.draggable(item: DragItem): View = apply { setTag(com.nexus.visionos.R.id.drag_item, item) }
+
 class SpatialApp(val view: View, val dispose: () -> Unit = {}) {
     /** Carries out a spoken action the app understands. Returns false when it does not apply. */
     var command: ((Act) -> Boolean)? = null
@@ -41,6 +66,8 @@ class SpatialApp(val view: View, val dispose: () -> Unit = {}) {
     var find: ((String) -> Boolean)? = null
     /** Saves anything that must survive the app being closed by the system. */
     var flush: () -> Unit = {}
+    /** Takes something dropped on the window. Returns false when the app cannot use it. */
+    var drop: ((DragItem) -> Boolean)? = null
     /** Handles Android Back inside the app, such as leaving full screen. */
     var back: () -> Boolean = { false }
     /** Runs before the views move to a window of a new shape. */
@@ -82,6 +109,12 @@ class SpatialSurface(
     private val trail = ArrayDeque<Triple<Long, Float, Float>>()
 
     val handOnlyShowing get() = app?.handOnly?.invoke() == true
+
+    /** What the latest press began on, if it can be dragged out. Kept after the press ends, for the drop. */
+    var dragItem: DragItem? = null
+        private set
+
+    fun drop(item: DragItem): Boolean = app?.drop?.invoke(item) == true
 
     /** The control being aimed at, if any: what a look-to-select dwell waits on. */
     val hoverTarget: View? get() = hovered
@@ -160,6 +193,8 @@ class SpatialSurface(
             TouchAction.DOWN -> {
                 gate.longPressMs = longPressMs()
                 trail.clear()
+                dragItem = generateSequence(deepestAt(x, y)) { it.parent as? View }
+                    .firstNotNullOfOrNull { it.getTag(com.nexus.visionos.R.id.drag_item) as? DragItem }
                 show(clickableAt(x, y))
                 gate.down(x, y, now)
             }

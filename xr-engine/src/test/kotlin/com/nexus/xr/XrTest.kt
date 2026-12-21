@@ -91,9 +91,34 @@ class XrTest {
     @Test fun contentTouchSequenceAndCancel() {
         val m = WindowManager(); val r = Recorder(); val c = InteractionController(m, r)
         m.open(AppType.NOTES, 0f)
-        c.handle(1, PointerPhase.DOWN, ray(0f, 0.02f)); c.handle(1, PointerPhase.MOVE, ray(1.0f, 0f)); c.handle(1, PointerPhase.UP, ray(1f, 0f))
+        c.handle(1, PointerPhase.DOWN, ray(0f, 0.02f)); c.handle(1, PointerPhase.MOVE, ray(0.05f, 0f)); c.handle(1, PointerPhase.UP, ray(0.05f, 0f))
         c.handle(1, PointerPhase.DOWN, ray(0f, 0.02f)); c.cancelAll()
         assertEquals(listOf(TouchAction.DOWN, TouchAction.MOVE, TouchAction.UP, TouchAction.DOWN, TouchAction.CANCEL), r.touches)
+    }
+
+    @Test fun contentDraggedOutIsADropNotATap() {
+        val m = WindowManager()
+        val events = mutableListOf<String>()
+        val c = InteractionController(m, object : InteractionListener {
+            override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) { events += action.name }
+            override fun onClosed(windowId: Int) {}
+            override fun onDragOutside(windowId: Int) { events += "outside" }
+            override fun onDraggedOut(windowId: Int, ray: Ray) { events += "dropped" }
+        })
+        val win = m.open(AppType.NOTES, 0f)
+        c.handle(1, PointerPhase.DOWN, ray(0f, 0.02f))
+        c.handle(1, PointerPhase.MOVE, ray(1.0f, 0f))
+        c.handle(1, PointerPhase.MOVE, ray(1.1f, 0f))
+        c.handle(1, PointerPhase.UP, ray(1.1f, 0f))
+        assertEquals(listOf("DOWN", "outside", "MOVE", "MOVE", "CANCEL", "dropped"), events)
+        // Coming back inside before letting go is an ordinary release.
+        events.clear()
+        c.handle(1, PointerPhase.DOWN, ray(0f, 0.02f))
+        c.handle(1, PointerPhase.MOVE, ray(1.0f, 0f))
+        c.handle(1, PointerPhase.MOVE, ray(0.02f, 0f))
+        c.handle(1, PointerPhase.UP, ray(0.02f, 0f))
+        assertEquals(listOf("DOWN", "outside", "MOVE", "MOVE", "UP"), events)
+        assertNotNull(m.get(win.id))
     }
 
     @Test fun dragMovesAndTwoHandsScale() {

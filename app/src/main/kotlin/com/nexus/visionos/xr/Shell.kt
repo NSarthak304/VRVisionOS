@@ -126,6 +126,10 @@ interface Shell {
     fun aiOnSelection(kind: Int)
     /** Saves a picture of the window being looked at to Photos. */
     fun screenshotWindow()
+    /** Opens one more window of [app] beside the others, even if one is open already. */
+    fun openAnother(app: AppType)
+    /** Files were moved, copied or imported: every Files and Photos window lists them again. */
+    fun filesChanged()
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

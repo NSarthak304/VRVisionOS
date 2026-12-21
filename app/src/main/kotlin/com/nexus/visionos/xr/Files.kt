@@ -114,7 +114,7 @@ private class Item(val name: String, val mime: String, val size: Long, val uri: 
 private val TEXT_ENDINGS = setOf("txt", "md", "csv", "json", "log", "xml", "kt", "java", "py", "js", "html", "css", "dart", "yml", "yaml")
 
 /** "My files" (imported copies, which can be edited, exported and deleted) and a read-only phone folder. */
-internal fun files(context: Context, shell: Shell): SpatialApp {
+internal fun files(context: Context, shell: Shell, start: DragItem? = null): SpatialApp {
     val pictures = Pictures(context)
     val executor = Executors.newSingleThreadExecutor()
     val main = Handler(Looper.getMainLooper())
@@ -328,6 +328,14 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
                     val button = key(item.name + detail, 5f) {
                         if (item.folderId != null) { path += item.folderId to item.name; list() } else open(item)
                     }
+                    // Drag a row out: into empty space for a window of its own, or onto another Files window.
+                    button.draggable(
+                        DragItem(
+                            item.uri, item.name, item.mime, item.file, if (mine) null else tree,
+                            if (mine) null else DocumentsContract.getDocumentId(item.uri), if (mine) null else path.lastOrNull()?.first,
+                            if (item.folderId != null) path + (item.folderId to item.name) else emptyList()
+                        )
+                    )
                     button.gravity = Gravity.CENTER_VERTICAL or Gravity.START
                     button.setPadding(context.px(14), 0, context.px(10), 0)
                     button.compoundDrawablePadding = context.px(10)
@@ -342,6 +350,7 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
         tabs.removeAllViews()
         tabs.iconKey(R.drawable.ic_ui_files, context.getString(R.string.my_files), 2f, mine) { mine = true; drawTabs(); list() }
         tabs.iconKey(R.drawable.ic_ui_tabs, context.getString(R.string.phone_folder), 2f, !mine) { mine = false; drawTabs(); list() }
+        tabs.iconKey(R.drawable.ic_ui_launcher, context.getString(R.string.new_window), 1.5f) { shell.openAnother(AppType.FILES) }
         if (mine) tabs.iconKey(R.drawable.ic_ui_download, context.getString(R.string.import_files), 2f) { shell.importFiles() }
         else {
             tabs.iconKey(R.drawable.ic_ui_up) { if (path.size > 1) path.removeAt(path.lastIndex); list() }
@@ -369,6 +378,66 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
         body = FrameLayout(context)
         addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
     }
+    /** Shown in the location line for a few seconds after a drop. */
+    fun report(text: Int) {
+        location.text = context.getString(text)
+        main.postDelayed({ shell.filesChanged() }, 1500)
+    }
+
+    fun nameOf(uri: Uri): String = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+
+    /** Something dragged in from another window: imported, moved within the phone folder, or copied into it. */
+    fun take(item: DragItem): Boolean {
+        val resolver = context.contentResolver
+        if (mine) {
+            if (item.file != null || item.isFolder) return false
+            location.text = context.getString(R.string.working)
+            executor.execute {
+                val done = Imports.add(context.applicationContext, item.uri)
+                main.post { report(if (done) R.string.drop_copied else R.string.drop_failed) }
+            }
+            return true
+        }
+        val root = tree ?: return false
+        val target = path.lastOrNull()?.first ?: return false
+        val folder = DocumentsContract.buildDocumentUriUsingTree(root, target)
+        location.text = context.getString(R.string.working)
+        if (item.tree == root && item.documentId != null && item.parentId != null) {
+            if (item.parentId == target || item.documentId == target) return false
+            executor.execute {
+                val done = runCatching {
+                    DocumentsContract.moveDocument(
+                        resolver, item.uri, DocumentsContract.buildDocumentUriUsingTree(root, item.parentId), folder
+                    ) != null
+                }.getOrDefault(false)
+                main.post { report(if (done) R.string.drop_moved else R.string.drop_failed) }
+            }
+            return true
+        }
+        if (item.isFolder) return false
+        executor.execute {
+            var made: Uri? = null
+            val done = runCatching {
+                val mime = resolver.getType(item.uri) ?: item.mime.takeIf { '*' !in it } ?: "application/octet-stream"
+                made = DocumentsContract.createDocument(resolver, folder, mime, item.name.ifBlank { nameOf(item.uri) })
+                resolver.openOutputStream(made!!)!!.use { out -> resolver.openInputStream(item.uri)!!.use { it.copyTo(out) } }
+            }.isSuccess
+            if (!done) made?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+            main.post { report(if (done) R.string.drop_copied else R.string.drop_failed) }
+        }
+        return true
+    }
+
+    // Opened by dropping a folder or file into empty space.
+    if (start != null && start.isFolder && start.tree != null && start.path.isNotEmpty()) {
+        mine = false
+        tree = start.tree
+        path += start.path
+    }
     drawTabs()
     var version = -1
     val stop = ticker(700) {
@@ -383,5 +452,18 @@ internal fun files(context: Context, shell: Shell): SpatialApp {
             list()
         }
     }
-    return SpatialApp(view) { stop(); flush(); closePdf(); pictures.close(); executor.shutdown() }.also { app -> app.flush = { flush() } }
+    if (start != null && !start.isFolder) {
+        version = shell.libraryVersion()
+        if (start.tree != null) {
+            mine = false
+            tree = start.tree
+            path += DocumentsContract.getTreeDocumentId(start.tree) to context.getString(R.string.chosen_folder)
+            drawTabs()
+        }
+        open(Item(start.name, start.mime, 0, start.uri, start.file, null))
+    }
+    return SpatialApp(view) { stop(); flush(); closePdf(); pictures.close(); executor.shutdown() }.also { app ->
+        app.flush = { flush() }
+        app.drop = ::take
+    }
 }

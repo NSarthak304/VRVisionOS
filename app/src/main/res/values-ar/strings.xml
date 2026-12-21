@@ -187,6 +187,11 @@
     <string name="ai_select_first">حدد نصاً أولاً، ثم اختر إجراء الذكاء الاصطناعي.</string>
     <string name="ai_working">جاري العمل على النص المحدد…</string>
     <string name="ai_replaced">تم استبدال التحديد</string>
+    <string name="drop_refused">هذه النافذة لا تقبل هذا. أفلته في مكان فارغ لفتحه وحده.</string>
+    <string name="drop_copied">تم النسخ هنا</string>
+    <string name="drop_moved">تم النقل هنا</string>
+    <string name="drop_failed">تعذر وضعه هنا. قد يكون المجلد للقراءة فقط.</string>
+    <string name="new_window">نافذة جديدة</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

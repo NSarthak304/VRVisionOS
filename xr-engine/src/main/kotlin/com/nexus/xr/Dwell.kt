@@ -50,3 +50,22 @@ class DwellClick(var dwellMs: Long = 1200, private val maxStepMs: Long = 250) {
         fired = false
     }
 }
+
+/**
+ * How far a hand is towards a pinch, from 0 (fingers at the release gap or wider) to 1 (at the
+ * press gap), for the ring that closes around the cursor as the fingers come together.
+ */
+fun pinchCloseness(ratio: Float, pressRatio: Float, releaseRatio: Float): Float {
+    if (releaseRatio <= pressRatio) return if (ratio <= pressRatio) 1f else 0f
+    return ((releaseRatio - ratio) / (releaseRatio - pressRatio)).coerceIn(0f, 1f)
+}
+
+/** What the camera picture's brightness says about tracking hands inside a viewer. */
+enum class CameraLight { UNKNOWN, COVERED, DARK, FINE }
+
+fun cameraLight(brightness: Float): CameraLight = when {
+    brightness < 0f -> CameraLight.UNKNOWN
+    brightness < 10f -> CameraLight.COVERED
+    brightness < 40f -> CameraLight.DARK
+    else -> CameraLight.FINE
+}

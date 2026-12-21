@@ -82,6 +82,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val dwell = DwellClick()
     private var gazeTap = false
     private var lastCentreRay: Ray? = null
+    /** A pinch held where no window is, for a second, brings Home. */
+    private val emptyPinch = PalmHold(1000)
+    /** When the camera was last seen covered or too dark, and when that was last said. */
+    private var badLightSince = 0L
+    private var lightToldAt = 0L
     /** Whether the screen's turning is held still for the headset. */
     private var rotationHeld = false
     private val poseHold = PoseHold()
@@ -940,7 +945,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             } else {
                 for (p in updates) {
                     val v = toViewport(p.position, latest?.aspect ?: 4f / 3f)
-                    val aim = if (settings.lookAndPinch) gaze.position(p.copy(position = v)) else v
+                    val aim = if (headAims()) gaze.position(p.copy(position = v)) else v
                     aims[p.handId] = aim
                     controller.handle(p.handId, p.phase, viewportRay(orientation, aim.x, aim.y, fov, aspect, pose.position))
                 }
@@ -948,6 +953,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
         }
         stepCalibration(now)
+        // A pinch held on nothing, like pressing the Digital Crown, brings Home to where you look.
+        val idlePinch = settings.pinchHome && halted == null && calibration == null &&
+            pointers.values.any { (it.phase == PointerPhase.DOWN || it.phase == PointerPhase.MOVE) && !controller.isCapturing(it.handId) }
+        if (emptyPinch.update(idlePinch, now)) { feedback.click(); homeHere() }
+        checkCameraLight(now)
         recording?.let {
             val seconds = (SystemClock.elapsedRealtime() - it.startedAt) / 1000
             recordingBadge.text = "● REC %02d:%02d".format(seconds / 60, seconds % 60)
@@ -1011,7 +1021,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             val aim = aims[p.handId] ?: toViewport(p.position, latest?.aspect ?: 4f / 3f)
             val ray = viewportRay(orientation, aim.x, aim.y, fov, aspect, pose.position)
             val distance = windows.pick(ray)?.t ?: 1.5f
-            val progress = controller.capturedWindow(p.handId)?.let { surfaces[it]?.holdProgress } ?: 0f
+            // Held: progress towards a long press. Not yet pinched: how close the fingers are.
+            val progress = controller.capturedWindow(p.handId)?.let { surfaces[it]?.holdProgress }
+                ?: if (settings.pinchRing && !settings.poke && !controller.isCapturing(p.handId)) {
+                    pinchCloseness(p.ratio, settings.pressRatio, settings.releaseRatio)
+                } else 0f
             CursorMark(ray.origin + ray.direction * (distance * 0.98f), controller.isCapturing(p.handId), progress)
         } + (if (gazing || gazeTap) {
             listOf(CursorMark(centreRay.origin + centreRay.direction * ((windows.pick(centreRay)?.t ?: 1.5f) * 0.98f), gazeTap, dwell.progress))
@@ -1053,6 +1067,30 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             blend = settings.blend, floatingHome = settings.floatingHome
         )
     }
+
+    /** In the headset the head aims and a pinch anywhere in the camera's view clicks, as on Vision Pro. */
+    private fun headAims() = settings.lookAndPinch || (stereo && settings.headsetLookPinch)
+
+    /**
+     * Inside a viewer the camera is often behind a front panel, or the room is too dark to see hands.
+     * Either is said in both eyes, at most every 20 seconds; look-and-tap keeps working meanwhile.
+     */
+    private fun checkCameraLight(now: Long) {
+        val light = cameraLight(hands.brightness)
+        val bad = stereo && halted == null && cameraRunning && (light == CameraLight.COVERED || (light == CameraLight.DARK && !camera.torch))
+        if (!bad) { badLightSince = 0; return }
+        if (badLightSince == 0L) badLightSince = now
+        if (now - badLightSince < LIGHT_GRACE_MS || now - lightToldAt < LIGHT_REPEAT_MS) return
+        lightToldAt = now
+        say(getString(if (light == CameraLight.COVERED) R.string.camera_covered else R.string.camera_dark), 6000)
+    }
+
+    override fun toggleTorch() {
+        camera.torch = !camera.torch
+        if (camera.torch && !camera.hasTorch) say(getString(R.string.torch_missing))
+    }
+
+    override fun isTorch() = camera.torch
 
     /** Home comes to where the viewer looks, whether it was closed, minimized or behind them. */
     private fun homeHere() {
@@ -3012,6 +3050,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val TOUCH_POINTER = 100
         private const val GAZE_POINTER = 101
         private const val DWELL_MS = 1200L
+        private const val LIGHT_GRACE_MS = 2500L
+        private const val LIGHT_REPEAT_MS = 20_000L
         private const val KEY_DWELL_MS = 750L
         private const val CROWN_STEP = 0.2f
         private const val GAZE_KEYBOARD_SCALE = 1.3f

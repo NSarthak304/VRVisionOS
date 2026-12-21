@@ -103,6 +103,9 @@ interface Shell {
     fun recenter()
     /** Fades the chosen virtual place further in (positive) or out, like the Digital Crown. */
     fun turnCrown(step: Int)
+    /** The phone's flashlight, for tracking hands in a dark room. */
+    fun toggleTorch()
+    fun isTorch(): Boolean
     fun arrange()
     fun toggleHeadset()
     fun toggleCinema()

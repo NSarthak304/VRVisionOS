@@ -142,6 +142,13 @@
     <string name="vr_remote">ريموت VR</string>
     <string name="gaze_keyboard">لوحة مفاتيح بالنظر</string>
     <string name="vr_remote_help">مع ريموت بلوتوث للنظارة أو للسيلفي: رفع الصوت أو التشغيل ينقر حيث تنظر، وخفض الصوت يفتح الرئيسية، والتالي والسابق يزيدان البيئة أو يقللانها مثل التاج الرقمي. لمس الشاشة حيث لا توجد نافذة يفتح الرئيسية أيضاً.</string>
+    <string name="headset_look_pinch">النظر والقرص في النظارة</string>
+    <string name="pinch_ring">حلقة القرص</string>
+    <string name="pinch_home">استمر بالقرص للرئيسية</string>
+    <string name="torch">الكشاف</string>
+    <string name="torch_missing">لا يوجد كشاف لهذه الكاميرا في هذا الهاتف.</string>
+    <string name="camera_covered">الكاميرا مغطاة. افتح أو انزع الغطاء الأمامي للنظارة حتى تُرى اليدان. النظر والنقر ما زالا يعملان.</string>
+    <string name="camera_dark">الإضاءة ضعيفة لرؤية يديك. شغّل الكشاف من مركز التحكم أو زد الإضاءة.</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

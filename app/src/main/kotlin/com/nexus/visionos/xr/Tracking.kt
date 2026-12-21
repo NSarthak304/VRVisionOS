@@ -2,6 +2,7 @@ package com.nexus.visionos.xr
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Matrix
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -76,6 +77,16 @@ class HandTracker(private val context: Context, wantGpu: Boolean) : ImageAnalysi
     @Volatile var extraTurns = 0
     /** For phones or lenses where left and right come out reversed. */
     @Volatile var swapSides = false
+    /**
+     * Average brightness of the camera picture, 0 to 255, or -1 before the first one. Near black
+     * means a VR Box's front panel covers the camera; dim means the room is too dark for hands.
+     */
+    @Volatile var brightness = -1f
+        private set
+    private var measuredAt = 0L
+    /** Two reused pictures for turning frames upright, so no new one is made for every frame. */
+    private val turned = arrayOfNulls<Bitmap>(2)
+    private var nextTurned = 0
 
     private val identity = HandIdentity()
     @Volatile private var busySince = 0L
@@ -167,9 +178,11 @@ class HandTracker(private val context: Context, wantGpu: Boolean) : ImageAnalysi
         val now = SystemClock.uptimeMillis()
         if (!wantsFrame(now)) return
         try {
-            val upright = if (degrees % 360 == 0) source else Bitmap.createBitmap(
-                source, 0, 0, source.width, source.height, Matrix().apply { postRotate(degrees.toFloat()) }, true
-            )
+            val upright = upright(source, degrees)
+            if (now - measuredAt >= MEASURE_MS) {
+                measuredAt = now
+                brightness = averageBrightness(upright)
+            }
             synchronized(this) {
                 val detector = landmarker ?: return
                 if (closed) return
@@ -184,7 +197,45 @@ class HandTracker(private val context: Context, wantGpu: Boolean) : ImageAnalysi
         }
     }
 
-    private companion object { const val STALL_MS = 3000L }
+    /**
+     * The picture turned clockwise by [degrees] (a multiple of 90), drawn into one of two pictures
+     * that are kept, alternately. One is with the tracker at most while the other is filled.
+     */
+    private fun upright(source: Bitmap, degrees: Int): Bitmap {
+        val d = ((degrees % 360) + 360) % 360
+        if (d == 0) return source
+        val sideways = d == 90 || d == 270
+        val w = if (sideways) source.height else source.width
+        val h = if (sideways) source.width else source.height
+        nextTurned = (nextTurned + 1) % turned.size
+        val target = turned[nextTurned]?.takeIf { it.width == w && it.height == h }
+            ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { turned[nextTurned] = it }
+        val matrix = Matrix().apply {
+            postRotate(d.toFloat())
+            when (d) {
+                90 -> postTranslate(source.height.toFloat(), 0f)
+                180 -> postTranslate(source.width.toFloat(), source.height.toFloat())
+                else -> postTranslate(0f, source.width.toFloat())
+            }
+        }
+        Canvas(target).drawBitmap(source, matrix, null)
+        return target
+    }
+
+    /** A quick look at 64 points spread over the picture. */
+    private fun averageBrightness(picture: Bitmap): Float {
+        var sum = 0f
+        for (i in 0 until 8) for (j in 0 until 8) {
+            val c = picture.getPixel((picture.width * (2 * i + 1)) / 16, (picture.height * (2 * j + 1)) / 16)
+            sum += 0.299f * ((c shr 16) and 255) + 0.587f * ((c shr 8) and 255) + 0.114f * (c and 255)
+        }
+        return sum / 64
+    }
+
+    private companion object {
+        const val STALL_MS = 3000L
+        const val MEASURE_MS = 500L
+    }
 
     @Synchronized fun close() {
         closed = true
@@ -198,6 +249,11 @@ class CameraFeed(private val activity: ComponentActivity, private val tracker: H
     private val executor = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
+    private var bound: Camera? = null
+    /** The phone's flashlight, for rooms too dark to see hands in. Kept across camera restarts. */
+    var torch = false
+        set(on) { field = on; bound?.cameraControl?.enableTorch(on) }
+    val hasTorch get() = bound?.cameraInfo?.hasFlashUnit() == true
     /** A start that is still waiting for the camera service is dropped if [stop] comes first. */
     private var generation = 0
 
@@ -225,7 +281,8 @@ class CameraFeed(private val activity: ComponentActivity, private val tracker: H
                 cameras.unbindAll()
                 val lens = if (cameras.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA
                 else CameraSelector.DEFAULT_FRONT_CAMERA
-                cameras.bindToLifecycle(activity, lens, preview, images)
+                bound = cameras.bindToLifecycle(activity, lens, preview, images)
+                if (torch) bound?.cameraControl?.enableTorch(true)
                 provider = cameras
                 analysis = images
             } catch (e: Exception) {
@@ -236,7 +293,7 @@ class CameraFeed(private val activity: ComponentActivity, private val tracker: H
     }
 
     fun setRotation(rotation: Int) { analysis?.targetRotation = rotation }
-    fun stop() { generation++; provider?.unbindAll(); provider = null; analysis = null }
+    fun stop() { generation++; provider?.unbindAll(); provider = null; analysis = null; bound = null }
     fun shutdown() { stop(); executor.shutdown() }
 
     /** Vertical field of view of the full 4:3 image in landscape, from the lens data. */

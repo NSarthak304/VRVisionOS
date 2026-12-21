@@ -1835,4 +1835,19 @@ class XrTest {
             for (o in ornament) assertEquals(o.region, hitTest(Ray(Vec3(0f, 0f, 0f), w.point(o.x, o.y).normalized()), w, true)?.region)
         }
     }
+
+    @Test fun thePinchRingClosesWithTheFingers() {
+        assertEquals(0f, pinchCloseness(0.6f, 0.27f, 0.42f), 0f)
+        assertEquals(0f, pinchCloseness(0.42f, 0.27f, 0.42f), 1e-5f)
+        assertEquals(0.5f, pinchCloseness(0.345f, 0.27f, 0.42f), 1e-4f)
+        assertEquals(1f, pinchCloseness(0.1f, 0.27f, 0.42f), 0f)
+        assertEquals(1f, pinchCloseness(0.2f, 0.3f, 0.3f), 0f)
+    }
+
+    @Test fun cameraBrightnessTellsACoveredViewerFromADarkRoom() {
+        assertEquals(CameraLight.UNKNOWN, cameraLight(-1f))
+        assertEquals(CameraLight.COVERED, cameraLight(3f))
+        assertEquals(CameraLight.DARK, cameraLight(25f))
+        assertEquals(CameraLight.FINE, cameraLight(120f))
+    }
 }

@@ -100,6 +100,12 @@ class XrSettings(context: Context) {
     var floatingHome by Bool(true)
     /** In the headset the keyboard opens larger and its keys click after a shorter look. */
     var gazeKeyboard by Bool(true)
+    /** In the headset the head aims and a pinch anywhere clicks, even with look-and-pinch off. */
+    var headsetLookPinch by Bool(true)
+    /** A ring around the hand cursor closes as the fingers come together. */
+    var pinchRing by Bool(true)
+    /** A pinch held for a second where no window is brings Home. */
+    var pinchHome by Bool(true)
     var poke by Bool(false)
     var handChoice by Number(0, 0..2)
     var smoothing by Number(1, 0..2)

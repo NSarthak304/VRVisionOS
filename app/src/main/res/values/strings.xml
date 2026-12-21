@@ -142,6 +142,13 @@
     <string name="vr_remote">VR remote</string>
     <string name="gaze_keyboard">Gaze keyboard</string>
     <string name="vr_remote_help">With a Bluetooth VR or selfie remote in the headset: volume up or play clicks where you look, volume down opens Home, next and previous turn the environment in or out like a Digital Crown. Tapping the screen where there is no window also opens Home.</string>
+    <string name="headset_look_pinch">Look and pinch in headset</string>
+    <string name="pinch_ring">Pinch ring</string>
+    <string name="pinch_home">Hold pinch for Home</string>
+    <string name="torch">Flashlight</string>
+    <string name="torch_missing">This phone has no flashlight on this camera.</string>
+    <string name="camera_covered">The camera is covered. Open or remove the front panel of your viewer so hands can be seen. Looking and tapping still works.</string>
+    <string name="camera_dark">Too dark to see your hands. Turn on the Flashlight in Control Center, or add some light.</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

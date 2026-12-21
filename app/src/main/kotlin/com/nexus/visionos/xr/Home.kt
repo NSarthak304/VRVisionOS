@@ -194,6 +194,7 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             tile(R.drawable.ic_ui_farther, R.string.crown_less) { shell.turnCrown(-1) }
             tile(R.drawable.ic_ui_nearer, R.string.crown_more) { shell.turnCrown(1) }
             tile(R.drawable.ic_ui_launcher, R.string.floating_home, settings.floatingHome) { settings.floatingHome = !settings.floatingHome }
+            tile(R.drawable.ic_ui_bright, R.string.torch, shell.isTorch()) { shell.toggleTorch() }
         }
         line {
             tile(R.drawable.ic_ui_reload, R.string.ctl_recenter) { shell.recenter() }
@@ -304,6 +305,12 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ named(R.string.floating_home, onOff(settings.floatingHome)) }) { settings.floatingHome = !settings.floatingHome }
         }
         text(context.getString(R.string.vr_remote_help), 11f).alpha = 0.7f
+        row(height = context.px(52)) {
+            option({ named(R.string.headset_look_pinch, onOff(settings.headsetLookPinch)) }) { settings.headsetLookPinch = !settings.headsetLookPinch }
+            option({ named(R.string.pinch_ring, onOff(settings.pinchRing)) }) { settings.pinchRing = !settings.pinchRing }
+            option({ named(R.string.pinch_home, onOff(settings.pinchHome)) }) { settings.pinchHome = !settings.pinchHome }
+        }
+        row(height = context.px(46)) { option({ named(R.string.torch, onOff(shell.isTorch())) }) { shell.toggleTorch() } }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {
             iconKey(R.drawable.ic_ui_farther) { less(); shell.settingsChanged(); refresh() }

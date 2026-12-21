@@ -41,8 +41,8 @@ class SettingsActivity : ComponentActivity() {
             }
 
             val language = label()
-            val names = listOf(getString(R.string.lang_auto), "English", "हिन्दी")
-            val codes = listOf("auto", "en", "hi")
+            val names = listOf(getString(R.string.lang_auto), "English")
+            val codes = listOf("auto", "en")
             fun showLanguage() { language.text = getString(R.string.language, names[codes.indexOf(settings.language).coerceAtLeast(0)]) }
             showLanguage()
             button(getString(R.string.choose_language)) { pick(names) { settings.language = codes[it]; showLanguage() } }

@@ -146,15 +146,10 @@ class VoiceEngine(
 }
 
 private val END_PHRASES = setOf(
-    "stop", "stop talking", "bye", "bye bye", "goodbye", "good bye", "thats all", "that is all", "end conversation", "stop listening",
-    "बस", "बस करो", "बस इतना ही", "रुको", "चुप", "अलविदा", "बाय", "धन्यवाद बस", "सुनना बंद करो", "बातचीत बंद करो"
+    "stop", "stop talking", "bye", "bye bye", "goodbye", "good bye", "thats all", "that is all", "end conversation", "stop listening"
 )
 
-/** A whole sentence that ends a conversation, in English or Hindi. */
+/** A whole sentence that ends a conversation, in English. */
 fun isEndPhrase(sentence: String): Boolean =
-    sentence.lowercase().filter { it.isLetter() || it == ' ' || isMark(it) }.trim().replace(Regex(" +"), " ") in END_PHRASES
+    sentence.lowercase().filter { it.isLetter() || it == ' ' }.trim().replace(Regex(" +"), " ") in END_PHRASES
 
-/** Hindi vowel signs are marks, not letters, and are part of the word. */
-private fun isMark(c: Char) = Character.getType(c).let {
-    it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt()
-}

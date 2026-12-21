@@ -145,16 +145,13 @@ class ShortcutsActivity : ComponentActivity() {
         }
     }
 
-    /** The commands in the phone's language, as they would be said, and a box for the ones that take words. */
+    /** The commands as they would be said, and a box for the ones that take words. */
     private fun pickStep(picked: (String) -> Unit) {
-        val arabic = resources.configuration.locales[0].language == "ar"
-        fun inArabic(text: String) = text.any { it in '؀'..'ۿ' }
         val parser = VoiceCommands()
         val apps = VoiceCommands.NAMES.filterKeys { it != AppType.HOME }.values.mapNotNull { names ->
-            val name = names.firstOrNull { inArabic(it) == arabic } ?: return@mapNotNull null
-            (if (arabic) "افتح " else "open ") + name
+            names.firstOrNull()?.let { "open $it" }
         }
-        val acts = Act.entries.filter { it != Act.AGAIN }.mapNotNull { act -> act.phrases.firstOrNull { inArabic(it) == arabic } }
+        val acts = Act.entries.filter { it != Act.AGAIN }.mapNotNull { act -> act.phrases.firstOrNull() }
         val choices = (apps + acts).filter { parser.parse(it) != null }
         val own = getString(R.string.routines_type_step)
         AlertDialog.Builder(this).setTitle(R.string.routines_add_step)

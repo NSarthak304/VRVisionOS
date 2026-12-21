@@ -407,11 +407,9 @@ class XrTest {
         assertEquals(0.5f, at(PointerPhase.HOVER, 0.1f).x, 0f)
     }
 
-    @Test fun voiceCommandsInEnglishAndArabic() {
+    @Test fun voiceCommandsInEnglish() {
         val c = VoiceCommands()
         assertEquals(VoiceCommand.Open(AppType.BROWSER), c.parse("Open the browser, please."))
-        assertEquals(VoiceCommand.Open(AppType.CALCULATOR), c.parse("افتح الآلة الحاسبة"))
-        assertEquals(VoiceCommand.Open(AppType.SETTINGS), c.parse("لو سمحت افتح الإعدادات"))
         assertEquals(VoiceCommand.Close(AppType.NOTES), c.parse("close notes"))
         assertEquals(VoiceCommand.Open(AppType.CENTER), c.parse("show control center"))
         assertNull(c.parse("how do I open the browser on my laptop"))
@@ -423,8 +421,6 @@ class XrTest {
         assertEquals(CommandResult.AskToConfirm(VoiceCommand.CloseAll), c.handle("close all", 0))
         assertEquals(CommandResult.Run(VoiceCommand.CloseAll), c.handle("Confirm.", 5_000))
         assertNull(c.handle("confirm", 6_000))
-        c.handle("اقفل الكل", 10_000)
-        assertNull(c.handle("تأكيد", 100_000)) // too late
         c.handle("exit", 0); assertEquals(CommandResult.Cancelled, c.handle("cancel", 1))
         c.handle("exit", 0); assertEquals(CommandResult.Run(VoiceCommand.Recenter), c.handle("recenter", 1))
         assertNull(c.handle("confirm", 2))
@@ -434,7 +430,6 @@ class XrTest {
         val s = WordSuggester()
         assertEquals("hello", s.suggest("hel").first())
         assertEquals("Hello", s.suggest("Hel").first())
-        assertTrue(s.suggest("صبا").contains("صباح"))
         repeat(3) { s.learn("helicopter") }
         assertEquals("helicopter", WordSuggester(s.state()).suggest("hel").first())
         s.learn("a1b2c3"); s.learn("ab")
@@ -458,14 +453,11 @@ class XrTest {
         val c = VoiceCommands()
         assertEquals(VoiceCommand.Type("hello"), c.parse("type hello"))
         assertEquals(VoiceCommand.Type("Hello World"), c.parse("Please, type Hello World."))
-        assertEquals(VoiceCommand.Type("أهلاً يا صاحبي"), c.parse("اكتب أهلاً يا صاحبي"))
         assertEquals(VoiceCommand.Search("pizza near me"), c.parse("search for pizza near me"))
-        assertEquals(VoiceCommand.Search("مطاعم في المعادي"), c.parse("ابحث عن مطاعم في المعادي"))
         assertEquals(VoiceCommand.GoTo("wikipedia dot org"), c.parse("go to wikipedia dot org"))
         assertEquals(VoiceCommand.Do(Act.PAGE_TOP), c.parse("go to top"))
         assertEquals(VoiceCommand.ClickLabel("Sign in"), c.parse("click on Sign in"))
         assertEquals(VoiceCommand.Timer(5), c.parse("set a timer for 5 minutes"))
-        assertEquals(VoiceCommand.Timer(10), c.parse("مؤقت ١٠ دقايق"))
         assertEquals(VoiceCommand.AddTask("buy milk"), c.parse("add task buy milk"))
         assertEquals(VoiceCommand.Open(AppType.WEATHER), c.parse("open weather"))
         assertNull(c.parse("type"))
@@ -483,7 +475,6 @@ class XrTest {
         assertEquals(AiControl.MAX_STEPS, AiControl.parse(List(20) { "DO: scroll down" }.joinToString("\n")).steps.size)
         assertTrue(AiControl.needsConfirmation(VoiceCommand.CloseAll))
         assertTrue(AiControl.needsConfirmation(VoiceCommand.ClickLabel("Pay now")))
-        assertTrue(AiControl.needsConfirmation(VoiceCommand.ClickLabel("ادفع")))
         assertTrue(AiControl.needsConfirmation(VoiceCommand.Do(Act.CLICK)))
         assertFalse(AiControl.needsConfirmation(VoiceCommand.ClickLabel("Images")))
         assertFalse(AiControl.needsConfirmation(VoiceCommand.Search("cats")))
@@ -567,7 +558,6 @@ class XrTest {
     @Test fun headsetCommandsAreUnderstoodAndThePhoneAppListIsGone() {
         val commands = VoiceCommands()
         assertEquals(VoiceCommand.Do(Act.GAP_WIDER), (commands.handle("wider gap", 0) as CommandResult.Run).command)
-        assertEquals(VoiceCommand.Do(Act.GAP_NARROWER), (commands.handle("قرب الشاشتين", 0) as CommandResult.Run).command)
         assertEquals(VoiceCommand.Open(AppType.FIT), (commands.handle("open screen fit", 0) as CommandResult.Run).command)
         assertNull(commands.handle("open my apps", 0))
         val phrases = Act.entries.flatMap { act -> act.phrases.map(VoiceCommands::normalize) }
@@ -579,14 +569,13 @@ class XrTest {
     @Test fun routinesAcceptOnlyBuiltInStepsAndNeverReplaceACommand() {
         val book = RoutineBook.parse("""
             morning = open browser; open tasks; arrange
-            صباح الخير = افتح المتصفح؛ رتب
             close all = open notes
             confirm = open notes
             bad = open notes; format the phone
             no steps =
             Morning = open clock
         """.trimIndent())
-        assertEquals(listOf("morning", "صباح الخير"), book.routines.map { it.name })
+        assertEquals(listOf("morning"), book.routines.map { it.name })
         assertEquals(3, book.find("Morning!")!!.steps.size)
         assertNull(book.find("good evening"))
         assertEquals(
@@ -595,11 +584,9 @@ class XrTest {
         )
     }
 
-    @Test fun remindersAreUnderstoodInBothLanguages() {
+    @Test fun remindersAreUnderstood() {
         assertEquals(VoiceCommand.Remind(10, "call Mom"), command("remind me in 10 minutes to call Mom"))
         assertEquals(VoiceCommand.Remind(120, "water the plants"), command("remind me to water the plants in two hours".replace("two", "2")))
-        assertEquals(VoiceCommand.Remind(15, "اكلم احمد"), command("فكرني بعد 15 دقيقة اكلم احمد"))
-        assertEquals(VoiceCommand.Remind(60, "أذاكر"), command("ذكرني بعد ساعة أذاكر"))
         assertNull(command("remind me to sleep"))
         assertNull(command("remind me in 10 minutes"))
         assertNull(command("remind me in 999999 hours to rest"))
@@ -1364,10 +1351,9 @@ class XrTest {
         assertTrue(LayoutCodec.decode("NATIVE,$geometry,com.a.b", 0f, 0f).isEmpty())
     }
 
-    @Test fun openingAPhoneAppIsHeardInBothLanguagesButIsNotAVoiceCommand() {
+    @Test fun openingAPhoneAppIsHeardButIsNotAVoiceCommand() {
         assertEquals("youtube", PhoneApps.request("Open YouTube"))
         assertEquals("you tube", PhoneApps.request("Nexus please open the you tube app"))
-        assertEquals(VoiceCommands.normalize("يوتيوب"), PhoneApps.request("افتح لي تطبيق يوتيوب"))
         assertEquals("whatsapp", PhoneApps.request("launch my WhatsApp please"))
         assertNull(PhoneApps.request("how do I open youtube"))
         assertNull(PhoneApps.request("open"))
@@ -1390,9 +1376,7 @@ class XrTest {
         )
         assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("youtube", apps))
         assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("you tube", apps))
-        assertEquals(listOf("com.google.android.youtube"), PhoneApps.match("يوتيوب", apps))
         assertEquals(listOf("com.google.android.apps.youtube.music"), PhoneApps.match("youtube music", apps))
-        assertEquals(listOf("com.whatsapp"), PhoneApps.match("واتساب", apps))
         assertEquals(listOf("com.google.android.apps.maps"), PhoneApps.match("google maps", apps))
         assertEquals(listOf("eg.example.bank"), PhoneApps.match("البنك الاهلي", apps))
         // Not exact: the person is offered what it could be.
@@ -1515,8 +1499,7 @@ class XrTest {
             "scroll down" to Act.SCROLL_DOWN, "scroll up" to Act.SCROLL_UP, "scroll left" to Act.SCROLL_LEFT,
             "Scroll right" to Act.SCROLL_RIGHT, "swipe left" to Act.SCROLL_RIGHT, "swipe up" to Act.SCROLL_DOWN,
             "again" to Act.AGAIN, "show desktop" to Act.SHOW_DESKTOP, "all apps" to Act.ALL_APPS,
-            "show taskbar" to Act.SHOW_TASKBAR, "hide taskbar" to Act.HIDE_TASKBAR,
-            "دبل كليك" to Act.DOUBLE_CLICK, "اسكرول يمين" to Act.SCROLL_RIGHT, "كمان مرة" to Act.AGAIN
+            "show taskbar" to Act.SHOW_TASKBAR, "hide taskbar" to Act.HIDE_TASKBAR
         )
         for ((sentence, act) in spoken) assertEquals(sentence, VoiceCommand.Do(act), parser.parse(sentence))
         // No sentence belongs to two actions.
@@ -1648,7 +1631,7 @@ class XrTest {
 
     @Test fun lockAndUnlockAreSpokenCommandsAndAShortcutCanBeSharedKnowingly() {
         assertEquals(VoiceCommand.Do(Act.LOCK_WINDOW), VoiceCommands().parse("lock window"))
-        assertEquals(VoiceCommand.Do(Act.UNLOCK_WINDOW), VoiceCommands().parse("فك النافذه"))
+        assertEquals(VoiceCommand.Do(Act.UNLOCK_WINDOW), VoiceCommands().parse("unlock window"))
         val set = mapOf(InputButton.PAD_B to PoseAction.BACK, InputButton.MOUSE_RIGHT to PoseAction.BACK, InputButton.PAD_Y to PoseAction.HOME)
         assertEquals(listOf(InputButton.MOUSE_RIGHT), Shortcuts.alsoOn(PoseAction.BACK, set, InputButton.PAD_B))
         assertTrue(Shortcuts.alsoOn(PoseAction.NOTHING, mapOf(InputButton.PAD_X to PoseAction.NOTHING), InputButton.PAD_B).isEmpty())
@@ -1722,7 +1705,6 @@ class XrTest {
         val parser = VoiceCommands()
         assertEquals(VoiceCommand.Find("Cairo"), parser.parse("find in page Cairo"))
         assertEquals(VoiceCommand.Find("price"), parser.parse("find price"))
-        assertEquals(VoiceCommand.Find("السعر"), parser.parse("دور في الصفحة السعر"))
         assertEquals(VoiceCommand.Search("weather"), parser.parse("search for weather"))
         assertEquals(VoiceCommand.Do(Act.FIND_NEXT), parser.parse("find next"))
         assertEquals(VoiceCommand.Do(Act.SHOW_DOWNLOADS), parser.parse("show downloads"))

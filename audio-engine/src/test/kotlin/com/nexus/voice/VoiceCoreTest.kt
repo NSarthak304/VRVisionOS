@@ -89,7 +89,7 @@ class VoiceCoreTest {
         val http = FakeHttp(chunks = listOf(
             """{"steps":[{"type":"model_output","content":[{"type":"audio","data":"${wavBase64(24000, 0x0201, 0x0403)}"}]}]}""".toByteArray()))
         val sink = FakeSink(); val usage = UsageMeter()
-        GeminiTts(http, cfg, { "k" }, sink, usage).speak("नमस्ते", Language.HINDI) {}
+        GeminiTts(http, cfg, { "k" }, sink, usage).speak("Hello!", Language.ENGLISH) {}
         assertEquals(listOf<Byte>(1, 2, 3, 4), sink.written)
         assertTrue(sink.drained); assertEquals(6L, usage.ttsCharacters)
         assertTrue(http.url.endsWith("/v1beta/interactions"))
@@ -116,12 +116,12 @@ class VoiceCoreTest {
     }
 
     @Test fun sttSendsOneRecordingAfterSpeechEnds() = runBlocking {
-        val http = FakeHttp(chunks = listOf("""{"candidates":[{"content":{"parts":[{"text":" नोट्स खोलो "}]}}]}""".toByteArray()))
+        val http = FakeHttp(chunks = listOf("""{"candidates":[{"content":{"parts":[{"text":" open notes "}]}}]}""".toByteArray()))
         val usage = UsageMeter()
-        val events = withTimeout(3000) { GeminiStt(http, cfg, { "k" }, speechMic(10, 40), usage).listen(Language.HINDI).toList() }
-        assertEquals(listOf(SttEvent.Final("नोट्स खोलो")), events)
+        val events = withTimeout(3000) { GeminiStt(http, cfg, { "k" }, speechMic(10, 40), usage).listen(Language.ENGLISH).toList() }
+        assertEquals(listOf(SttEvent.Final("open notes")), events)
         assertTrue(http.url.endsWith("/v1beta/models/gemini-3.8-flash:generateContent"))
-        assertTrue(http.json.contains("audio/wav") && http.json.contains("Hindi"))
+        assertTrue(http.json.contains("audio/wav") && http.json.contains("English"))
         assertTrue(usage.sttMillis > 0)
     }
 
@@ -187,12 +187,12 @@ class VoiceCoreTest {
         assertEquals(ErrorKind.NETWORK, kindOf { FallbackStt(primary, FakeStt(), CloudHealth(), { true }).listen(null).toList() })
     }
 
-    @Test fun chunksEnglishHindiAndDecimals() {
+    @Test fun chunksSentencesAndDecimals() {
         val c = SentenceChunker()
         assertEquals(emptyList<String>(), c.push("The value is 3."))
-        assertEquals(listOf("The value is 3.14 today."), c.push("14 today. आज मौसम"))
-        assertEquals(listOf("आज मौसम बहुत अच्छा है।"), c.push(" बहुत अच्छा है। ठीक"))
-        assertEquals("ठीक", c.flush()); assertNull(c.flush())
+        assertEquals(listOf("The value is 3.14 today."), c.push("14 today. The weather"))
+        assertEquals(listOf("The weather is very nice!"), c.push(" is very nice! Okay"))
+        assertEquals("Okay", c.flush()); assertNull(c.flush())
         val long = SentenceChunker(maxChars = 30).push("word ".repeat(20))
         assertTrue(long.isNotEmpty() && long.all { it.length <= 30 })
     }
@@ -263,7 +263,7 @@ class VoiceCoreTest {
     }
 
     @Test fun conversationEndsOnGoodbyeOrSilenceWithoutError() = runBlocking {
-        for (ending in listOf<Array<Any>>(arrayOf("hi", "Goodbye!"), arrayOf("hi", "बस करो"), arrayOf("hi"))) {
+        for (ending in listOf<Array<Any>>(arrayOf("hi", "Goodbye!"), arrayOf("hi", "That is all."), arrayOf("hi"))) {
             val asked = mutableListOf<String>()
             val engine = VoiceEngine(this, scripted(*ending), FakeTts(), null) { asked += it; flowOf("Sure thing, here it is.") }
             withTimeout(3000) { engine.start(null, continuous = true).join() }
@@ -283,8 +283,8 @@ class VoiceCoreTest {
     }
 
     @Test fun endPhrasesAreWholeSentencesOnly() {
-        assertTrue(isEndPhrase(" Stop. ")); assertTrue(isEndPhrase("That's all")); assertTrue(isEndPhrase("अलविदा"))
-        assertFalse(isEndPhrase("stop the video")); assertFalse(isEndPhrase("बस नोट्स खोलो"))
+        assertTrue(isEndPhrase(" Stop. ")); assertTrue(isEndPhrase("That's all")); assertTrue(isEndPhrase("Bye bye!"))
+        assertFalse(isEndPhrase("stop the video")); assertFalse(isEndPhrase("bye to the old window"))
     }
 
     @Test fun bargeInIgnoresTheReplyItHearsAtTheStartButNotALouderVoice() {

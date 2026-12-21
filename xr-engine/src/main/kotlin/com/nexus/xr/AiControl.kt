@@ -51,8 +51,7 @@ object AiControl {
 
     private val RISKY = listOf(
         "delete", "remove", "buy", "purchase", "pay", "order", "send", "confirm", "transfer", "sign out", "log out",
-        "post", "publish", "subscribe", "submit", "accept", "agree", "install",
-        "حذف", "امسح", "مسح", "شراء", "اشتري", "ادفع", "دفع", "ارسال", "ارسل", "ابعت", "تاكيد", "تحويل", "نشر", "موافق", "اشترك", "خروج"
+        "post", "publish", "subscribe", "submit", "accept", "agree", "install"
     ).map { VoiceCommands.normalize(it) }
 
     /** Steps chosen by the AI that the user must approve. Its aim cannot be verified, so presses count. */

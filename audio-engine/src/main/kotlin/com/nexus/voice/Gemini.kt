@@ -14,7 +14,7 @@ data class GeminiVoiceConfig(
     val baseUrl: String = "https://generativelanguage.googleapis.com"
 ) {
     companion object {
-        /** Gemini's prebuilt voices that speak both English and Hindi. */
+        /** Gemini's prebuilt voices. */
         val VOICES = listOf("Kore", "Puck", "Zephyr", "Charon", "Fenrir", "Leda", "Aoede", "Orus")
     }
 }
@@ -92,13 +92,8 @@ object GeminiProtocol {
     }
 
     fun sttPrompt(language: Language?): String {
-        val hint = when (language) {
-            Language.HINDI -> "The speaker talks in Hindi, perhaps mixed with English."
-            Language.ENGLISH -> "The speaker talks in English."
-            null -> "The speaker talks in English or Hindi."
-        }
-        return "Transcribe the speech in this recording word for word. $hint " +
-            "Write Hindi in Devanagari script and English in Latin script. " +
+        val hint = if (language == null) "" else "The speaker talks in English. "
+        return "Transcribe the speech in this recording word for word. $hint" +
             "Reply with the transcript only, without quotes or notes. If there is no speech, reply with nothing."
     }
 

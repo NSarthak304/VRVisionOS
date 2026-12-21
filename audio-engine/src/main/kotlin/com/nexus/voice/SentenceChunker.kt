@@ -1,9 +1,9 @@
 package com.nexus.voice
 
-/** Groups streamed model text into speakable sentences (English and Hindi punctuation). */
+/** Groups streamed model text into speakable sentences (sentence punctuation). */
 class SentenceChunker(private val maxChars: Int = 240, private val minChars: Int = 12) {
     private val buffer = StringBuilder()
-    private val enders = setOf('.', '!', '?', '؟', '…', '۔', '।', '॥', '\n')
+    private val enders = setOf('.', '!', '?', '؟', '…', '۔', '\n')
     private val softBreaks = setOf(',', '،', ';', '؛', ':', ' ')
 
     fun push(delta: String): List<String> {

@@ -512,7 +512,6 @@ internal fun voiceApp(context: Context, shell: Shell): SpatialApp {
     lateinit var state: TextView
     val groups = context.resources.getStringArray(R.array.command_groups)
     val order = listOf("windows", "pointer", "typing", "browser", "media", "view", "system")
-    val arabic = context.resources.configuration.locales[0].language == "ar"
     val view = context.vertical {
         row(height = context.px(50)) { toggle = key("", tint = 0x7FC4FF) { shell.toggleVoiceControl() } }
         state = text("", 13f)
@@ -521,8 +520,7 @@ internal fun voiceApp(context: Context, shell: Shell): SpatialApp {
             order.forEachIndexed { index, group ->
                 text(groups[index], 15f).setPadding(0, context.px(8), 0, 0)
                 val lines = Act.entries.filter { it.group == group }.joinToString("\n") { act ->
-                    // The first phrase in the screen's language.
-                    "• " + (act.phrases.firstOrNull { p -> p.any { it in '؀'..'ۿ' } == arabic } ?: act.phrases.first())
+                    "• " + act.phrases.first()
                 }
                 text(lines, 12f)
             }

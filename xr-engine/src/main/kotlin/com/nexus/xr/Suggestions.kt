@@ -72,7 +72,7 @@ class WordSuggester(learnedState: String = "", private val limit: Int = 1500) {
 
     private fun inWord(c: Char) = c.isLetter() || c == '\''
 
-    private fun vocabulary(text: String) = if (text.any { it in '؀'..'ۿ' }) ARABIC else ENGLISH
+    @Suppress("UNUSED_PARAMETER") private fun vocabulary(text: String) = ENGLISH
 
     companion object {
         /** True when [a] becomes [b] by one wrong, missing, extra or swapped letter. */
@@ -93,9 +93,5 @@ class WordSuggester(learnedState: String = "", private val limit: Int = 1500) {
             "other than then now look only come over think also back after use two how our work first well way even new want " +
             "because any these give day most please thanks thank hello today tomorrow tonight morning evening meeting message " +
             "phone video photo music search website address password settings weather news something anything everything").split(' ')
-        private val ARABIC = ("في من على إلى عن مع هذا هذه ذلك التي الذي كان كانت يكون ليس لكن أو ثم حتى إذا عندما بعد قبل كل بعض غير " +
-            "عندي عندك عايز عايزة ممكن دلوقتي النهارده بكرة امبارح ازيك ازاي فين امتى ليه علشان كده خلاص تمام ماشي طيب " +
-            "شكرا صباح مساء الخير مرحبا السلام عليكم اهلا حبيبي صاحبي الشغل البيت الموبايل التطبيق الفيديو الصور الموقع " +
-            "البحث الأخبار الجو الوقت اليوم الأسبوع الشهر السنة الله الحمد إن شاء").split(' ')
     }
 }

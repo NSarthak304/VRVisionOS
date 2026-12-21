@@ -55,7 +55,7 @@ Pinch, poke, point, drag, flick, or use configurable hand shortcuts. Touch and c
 <td width="50%" valign="top">
 
 ### 🎙️ Voice-first control
-Use 100+ offline English and Arabic commands for windows, navigation, typing, media, and system actions. Optional AI control is permission-limited.
+Use 100+ offline English commands for windows, navigation, typing, media, and system actions. Optional AI control is permission-limited.
 
 </td>
 </tr>
@@ -77,7 +77,7 @@ Switch between camera passthrough and virtual environments such as mountains, oc
 <td width="50%" valign="top">
 
 ### 📱 Phone companion
-Manage apps, settings, help, lens fit, and setup from a bilingual English/Arabic phone interface.
+Manage apps, settings, help, lens fit, and setup from the phone interface.
 
 </td>
 <td width="50%" valign="top">
@@ -142,13 +142,13 @@ flowchart LR
   (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
   phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
   and an Exit that must be pressed twice.
-- **Phone apps by voice:** say “open YouTube” (or “افتح يوتيوب”) with voice control on. Arise shows the matching
+- **Phone apps by voice:** say “open YouTube” with voice control on. Arise shows the matching
   installed apps, and you pinch or tap one to open it in a window. Voice and the AI model cannot press that button,
   because opening another app uses the helper's extra access. It needs Android 12 or newer and the Android apps setup.
 - **Your windows come back:** open windows are saved while you use them, including minimized ones and Android app
   windows, and return the next time unless you choose to start fresh. What is inside an Android app is saved by that app,
   not by Arise. The tutorial opens by itself only the first time.
-- **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
+- **Phone app:** Home, Apps, Learn and Settings. First-run setup keeps your
   place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
   favourites and recently used apps, Learn has searchable help, and Settings has one search across
   all options, including the ones also found inside spatial mode (actions that need the headset view,
@@ -177,7 +177,7 @@ flowchart LR
 - **Speed check:** frames per second, tracking delay, memory and battery use per hour (shown only
   after five measured minutes). Optional crash reports stay on the phone until you share them and
   leave out error messages and your content. Crashes inside native libraries are not captured.
-- **Voice:** over 100 offline English and Arabic commands for windows, pointing, typing, browser,
+- **Voice:** over 100 offline English commands for windows, pointing, typing, browser,
   media, view and system. `type …`, `search for …`, `go to …`, `click …`, `set timer for … minutes`,
   `add task …`. Pointing works by voice too: “click”, “double click”, “long click”, “scroll up”,
   “scroll down”, “scroll left”, “scroll right”, “again”. These act on Arise's own windows and window
@@ -209,7 +209,7 @@ flowchart LR
   be open at once in Arise windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
   phone's own Wireless debugging, paired once inside Arise: no second app, computer or root. Not
   every app will work. APK files can be installed through Android's own confirmation. See
-  [setup (English and Arabic)](docs/NATIVE_APPS_SETUP.md), [questions](docs/NATIVE_APPS_FAQ.md),
+  [setup](docs/NATIVE_APPS_SETUP.md), [questions](docs/NATIVE_APPS_FAQ.md),
   [security](docs/SECURITY.md) and [third-party licences](docs/THIRD_PARTY.md).
 - **Browser:** tabs that reopen, bookmarks, history, downloads, search engine choice, desktop sites.
   A page's full screen video fills the browser window, with an
@@ -231,7 +231,7 @@ flowchart LR
   When tracking is lost the view keeps turning with the motion sensor. Uses more battery and heat.
 - **Heat:** follows Android's thermal status and does less work as the phone warms (lighter glass,
   slower hand tracking, 30 FPS when very hot). It never stops the app and can be turned off.
-- **Conversation:** the assistant keeps listening after each reply until you say "bye" / "خلاص" or stay
+- **Conversation:** the assistant keeps listening after each reply until you say "bye" or stay
   silent. Talking over a reply stops it and your words are answered. A configured AI model also gets
   the last few turns.
 - **Places:** dusk, night, mountains, ocean, cinema hall, deep space, beach, or your own 360° photo.

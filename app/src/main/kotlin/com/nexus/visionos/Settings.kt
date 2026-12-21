@@ -15,12 +15,12 @@ class Settings(context: Context) {
         // Settings of removed features: ElevenLabs voice and the custom AI address.
         prefs.edit().remove("voiceId").remove("voiceName").remove("ttsModel").remove("sttModel")
             .remove("llmBaseUrl").remove("llmModel").apply()
-        if (text("language") == "ar") save("language", "auto")
+        if (text("language") !in setOf("auto", "en")) save("language", "auto")
     }
 
     /** One of [GeminiVoiceConfig.VOICES]. */
     var geminiVoice get() = text("geminiVoice", "Kore"); set(v) = save("geminiVoice", v)
-    /** "auto", "en" or "hi". */
+    /** "auto" (the phone's) or "en". */
     var language get() = text("language", "auto"); set(v) = save("language", v)
     /** Gemini speech and transcription when a Gemini key is saved; otherwise the phone's own. */
     var cloudVoice get() = prefs.getBoolean("cloud", true); set(v) = prefs.edit().putBoolean("cloud", v).apply()

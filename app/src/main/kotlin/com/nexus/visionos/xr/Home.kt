@@ -361,7 +361,7 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         row(height = context.px(56)) {
             option({ context.getString(if (shell.isListening()) R.string.voice_stop else R.string.voice_start) }) { shell.toggleVoiceControl() }
             switchOption(R.string.voice_auto, { settings.voiceAutoStart }) { settings.voiceAutoStart = !settings.voiceAutoStart }
-            option({ named(R.string.voice_language, choice(R.array.voice_languages, settings.voiceLanguage)) }) { settings.voiceLanguage = (settings.voiceLanguage + 1) % 3 }
+            option({ named(R.string.voice_language, choice(R.array.voice_languages, settings.voiceLanguage)) }) { settings.voiceLanguage = (settings.voiceLanguage + 1) % 2 }
         }
         row(height = context.px(56)) {
             switchOption(R.string.voice_offline_only, { settings.voiceOfflineOnly }) { settings.voiceOfflineOnly = !settings.voiceOfflineOnly }

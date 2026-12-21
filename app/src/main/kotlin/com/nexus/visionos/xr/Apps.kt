@@ -173,12 +173,10 @@ private fun clock(context: Context, shell: Shell): SpatialApp {
 private fun keyboard(context: Context, shell: Shell): SpatialApp {
     val layouts = listOf(
         listOf("qwertyuiop", "asdfghjkl", "zxcvbnm"),
-        listOf("ضصثقفغعهخحجد", "شسيبلاتنمكط", "ئءؤرىةوزظذ"),
-        listOf("1234567890", "@#£_&-+()/", "*\"':;!?.,="),
-        listOf("أإآًٌٍَُِّْ", "١٢٣٤٥٦٧٨٩٠", "،؛؟«»ـ")
+        listOf("1234567890", "@#£_&-+()/", "*\"':;!?.,=")
     )
-    val names = listOf("EN", "عربي", "123", "تشكيل")
-    var layout = if (context.resources.configuration.locales[0].language == "ar") 1 else 0
+    val names = listOf("ABC", "123")
+    var layout = 0
     var shift = false
     val store = context.applicationContext.getSharedPreferences("words", Context.MODE_PRIVATE)
     val suggester = WordSuggester(store.getString("learned", "").orEmpty())
@@ -267,7 +265,6 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
         offered = emptyList()
         layouts[layout].forEachIndexed { index, letters ->
             view.row(1f) {
-                // Arabic rows are listed in right-to-left keyboard order.
                 layoutDirection = View.LAYOUT_DIRECTION_LTR
                 if (index == 2 && layout == 0) iconKey(R.drawable.ic_ui_shift, weight = 1.5f, active = shift) { shift = !shift; render() }
                 letters.forEach { c ->

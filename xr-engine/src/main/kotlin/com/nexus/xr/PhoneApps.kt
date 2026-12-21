@@ -11,21 +11,11 @@ object PhoneApps {
     private fun words(text: String) = VoiceCommands.normalize(text).split(' ').filter { it.isNotEmpty() }
     private fun set(vararg values: String) = values.map { VoiceCommands.normalize(it) }.toSet()
 
-    private val LEADS = set("open", "launch", "start", "افتح", "شغل", "افتحلي", "شغلي", "شغللي")
-    private val POLITE = set("please", "arise", "nexus", "لو", "سمحت", "من", "فضلك", "ممكن", "يا", "نكسس")
+    private val LEADS = set("open", "launch", "start")
+    private val POLITE = set("please", "arise", "nexus")
     private val BEFORE = POLITE + set("can", "you")
     /** Dropped around the name. "You" is not among them: "you tube" is a name. */
-    private val FILLER = POLITE + set("the", "app", "application", "my", "for", "me", "لي", "لى", "تطبيق", "برنامج", "ابليكيشن")
-
-    /** Arabic ways of saying well known app names, which the phone usually lists in English. */
-    private val ALIASES: Map<String, String> = listOf(
-        "يوتيوب" to "youtube", "واتساب" to "whatsapp", "واتس اب" to "whatsapp", "الواتس" to "whatsapp", "واتس" to "whatsapp",
-        "فيسبوك" to "facebook", "فيس بوك" to "facebook", "الفيس" to "facebook", "انستجرام" to "instagram",
-        "انستغرام" to "instagram", "انستا" to "instagram", "تليجرام" to "telegram", "تيليجرام" to "telegram",
-        "تلجرام" to "telegram", "ماسنجر" to "messenger", "تيك توك" to "tiktok", "سناب شات" to "snapchat",
-        "تويتر" to "twitter", "كروم" to "chrome", "جيميل" to "gmail", "خرائط جوجل" to "maps",
-        "سبوتيفاي" to "spotify", "نتفليكس" to "netflix", "زووم" to "zoom"
-    ).associate { (spoken, name) -> VoiceCommands.normalize(spoken) to name }
+    private val FILLER = POLITE + set("the", "app", "application", "my", "for", "me")
 
     /** The app name in "open …", or null when the sentence does not ask to open something. */
     fun request(sentence: String): String? {
@@ -42,7 +32,7 @@ object PhoneApps {
     fun match(spoken: String, apps: List<Pair<String, String>>): List<String> {
         val asked = words(spoken).joinToString(" ")
         if (asked.isEmpty()) return emptyList()
-        val choices = listOfNotNull(asked, ALIASES[asked])
+        val choices = listOf(asked)
         val ranked = apps.mapNotNull { (packageName, label) ->
             val rank = choices.mapNotNull { rank(it, words(label)) }.minOrNull() ?: return@mapNotNull null
             Triple(rank, label, packageName)

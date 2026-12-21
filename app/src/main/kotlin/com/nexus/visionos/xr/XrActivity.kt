@@ -2239,7 +2239,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (!app.type(text)) say(getString(R.string.native_latin_only), 5000)
     }
 
-    /** Test hook: "method:text", typed into the app in front as if the Arabic keys had been pressed. */
+    /** Test hook: "method:text", typed into the app in front as if its keys had been pressed. */
     private fun testTypesIntoApp(now: Long) {
         if (!placed || now - testTypeCheckedAt < 1000) return
         testTypeCheckedAt = now
@@ -2637,7 +2637,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voice.engine.cancel()
         val control = VoiceControl(
             lifecycleScope, offlineStt,
-            { when (settings.voiceLanguage) { 1 -> Language.ENGLISH; 2 -> Language.HINDI; else -> null } },
+            { when (settings.voiceLanguage) { 1 -> Language.ENGLISH; else -> null } },
             { words -> caption.hearing(words); showListening() },
             { sentence -> captionSentence(sentence); heard(sentence) },
             { reason ->
@@ -2930,12 +2930,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     /** Commands spoken to the assistant window; it speaks the short answer. */
     private fun onSpeech(sentence: String): String? {
         val result = commands.handle(sentence, SystemClock.uptimeMillis()) ?: return null
-        val arabic = sentence.any { it in '\u0600'..'\u06FF' }
-        fun answer(english: String, arabicText: String) = if (arabic) arabicText else english
         return when (result) {
-            is CommandResult.AskToConfirm -> answer("That closes things. Say confirm to continue, or cancel.", "ده هيقفل حاجات. قول تأكيد علشان أكمل، أو إلغاء.")
-            CommandResult.Cancelled -> answer("Cancelled.", "تمام، لغيت.")
-            is CommandResult.Run -> if (run(result.command)) answer("Done.", "تمام.") else answer("I can't do that here.", "مش هينفع هنا.")
+            is CommandResult.AskToConfirm -> "That closes things. Say confirm to continue, or cancel."
+            CommandResult.Cancelled -> "Cancelled."
+            is CommandResult.Run -> if (run(result.command)) "Done." else "I can't do that here."
         }
     }
 
@@ -2965,7 +2963,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             }
             is VoiceCommand.Search -> openUrl(searchUrl(settings.searchEngine, command.query))
             is VoiceCommand.GoTo -> {
-                val spoken = command.address.trim().replace(Regex("\\s+(dot|دوت|نقطه|نقطة)\\s+", RegexOption.IGNORE_CASE), ".")
+                val spoken = command.address.trim().replace(Regex("\\s+dot\\s+", RegexOption.IGNORE_CASE), ".")
                 openUrl(
                     when {
                         spoken.startsWith("https://") -> spoken
@@ -3416,7 +3414,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private val SELECTION_PROMPTS = mapOf(
             Shell.AI_FIX to "Fix the spelling, grammar and punctuation of the text. Keep its meaning, tone and language. Reply with the fixed text only.$SELECTION_RULES",
             Shell.AI_SHORTER to "Rewrite the text shorter and clearer, in the same language. Reply with the new text only.$SELECTION_RULES",
-            Shell.AI_TRANSLATE to "Translate the text: Arabic into English, anything else into Arabic. Reply with the translation only.$SELECTION_RULES",
+            Shell.AI_TRANSLATE to "Translate the text into English; if it is already English, rewrite it in plain, simple English. Reply with the result only.$SELECTION_RULES",
             Shell.AI_SUMMARY to "Summarise the text in two or three short spoken sentences, in its language.$SELECTION_RULES",
             Shell.AI_EXPLAIN to "Explain the text simply in two or three short spoken sentences, in its language.$SELECTION_RULES",
         )
@@ -3459,7 +3457,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val SURFACE_GAP_MS = 150L
         private const val QUIET_RESTART_MS = 5000L
         private const val AUTOSAVE_MS = 2000L
-        private val WAKE_WORDS = setOf("arise", "nexus", "अराइज़", "अराइज", "अराईज")
+        private val WAKE_WORDS = setOf("arise", "nexus")
         private const val CINEMA_DIM = 0.7f
         private const val SETTLE_MS = 1500L
         private const val STILL_MS = 1500L

@@ -19,12 +19,12 @@ Float glass-like windows in your camera view or immersive virtual places. Reach 
 </div>
 
 <!-- LATEST-RELEASE:START -->
-**Latest version: [v0.1.8-dev](https://github.com/NSarthak304/VRVisionOS/releases/tag/v0.1.8-dev)** · released 2026-12-21
+**Latest version: [v0.1.14-dev](https://github.com/NSarthak304/VRVisionOS/releases/tag/v0.1.14-dev)** · released 2026-12-21
 
 | File | Size |
 | --- | --- |
-| [NexusVisionOS-0.1.8.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.8-dev/NexusVisionOS-0.1.8.aab) | 21.2 MB |
-| [NexusVisionOS-0.1.8.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.8-dev/NexusVisionOS-0.1.8.apk) | 46.6 MB |
+| [NexusVisionOS-0.1.14.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.14-dev/NexusVisionOS-0.1.14.aab) | 21.3 MB |
+| [NexusVisionOS-0.1.14.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.14-dev/NexusVisionOS-0.1.14.apk) | 46.6 MB |
 
 The app checks this page for a newer release every time it opens.
 <!-- LATEST-RELEASE:END -->
@@ -272,7 +272,7 @@ Pure logic tests: `./run-core-tests.sh`.
 <!-- RELEASE-SCREENSHOTS:START -->
 ## Screenshots
 
-Screenshots from the **v0.1.8-dev** release. Select any image to open it at full size.
+Screenshots from the **v0.1.14-dev** release. Select any image to open it at full size.
 
 ### Apps · 19 screenshots
 

@@ -11,12 +11,16 @@ import com.google.ar.core.ArCoreApk
 import com.google.ar.core.Config
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Frame
+import com.google.ar.core.Plane
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
 import com.google.ar.core.exceptions.NotYetAvailableException
 import com.nexus.xr.Affine
 import com.nexus.xr.PoseFusion
 import com.nexus.xr.Quat
+import com.nexus.xr.RoomMap
+import com.nexus.xr.RoomSurface
+import com.nexus.xr.SurfaceKind
 import com.nexus.xr.Vec3
 import com.nexus.xr.beforeTurn
 import com.nexus.xr.yuvToArgb
@@ -50,6 +54,11 @@ class WalkTracking(private val activity: Activity, private val hands: HandTracke
     /** Why tracking is not working right now, as ARCore names it; empty while it works. */
     @Volatile var trouble = "STARTING"
         private set
+    /** Walls, floor, ceiling and tables found so far, refreshed about once a second. */
+    @Volatile var room = RoomMap()
+        private set
+    private var roomReadAt = 0L
+
     /** True once tracking has worked at least once since [open]. */
     @Volatile var everTracked = false
         private set
@@ -94,8 +103,8 @@ class WalkTracking(private val activity: Activity, private val hands: HandTracke
             // The newest picture without waiting, so drawing never stalls on the camera.
             config.updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
             config.focusMode = Config.FocusMode.AUTO
-            // Only the position is needed; the rest would only add heat.
-            config.planeFindingMode = Config.PlaneFindingMode.DISABLED
+            // Walls, floor and ceiling, so windows can be pinned to them. Light is not needed.
+            config.planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
             config.lightEstimationMode = Config.LightEstimationMode.DISABLED
             made.configure(config)
             session = made
@@ -169,12 +178,40 @@ class WalkTracking(private val activity: Activity, private val hands: HandTracke
                 trouble = camera.trackingFailureReason.name.let { if (it == "NONE") "STARTING" else it }
             }
             if (fresh) feedHands(frame, displayRotation)
+            val now = SystemClock.uptimeMillis()
+            if (camera.trackingState == TrackingState.TRACKING && now - roomReadAt > ROOM_EVERY_MS) {
+                roomReadAt = now
+                readRoom(current)
+            }
             fresh
         } catch (e: Exception) {
             // The picture stops arriving, and the shell's frozen-camera check then takes over.
             Log.w("NexusXR", "Walk tracking frame failed", e)
             false
         }
+    }
+
+    /** Turns ARCore's planes into the app's room map, in the app's world coordinates. */
+    private fun readRoom(current: Session) {
+        val found = current.getAllTrackables(Plane::class.java).mapNotNull { plane ->
+            if (plane.trackingState != TrackingState.TRACKING || plane.subsumedBy != null) return@mapNotNull null
+            val pose = plane.centerPose
+            val normal = pose.yAxis.let { Vec3(it[0], it[1], it[2]) }
+            val center = fusion.toWorld(Vec3(pose.tx(), pose.ty(), pose.tz())) ?: return@mapNotNull null
+            val n = fusion.directionToWorld(normal) ?: return@mapNotNull null
+            val x = fusion.directionToWorld(pose.xAxis.let { Vec3(it[0], it[1], it[2]) }) ?: return@mapNotNull null
+            val kind = when (plane.type) {
+                Plane.Type.VERTICAL -> SurfaceKind.WALL
+                Plane.Type.HORIZONTAL_DOWNWARD_FACING -> SurfaceKind.CEILING
+                // The lowest upward surface is the floor; higher ones are tables and the like.
+                else -> SurfaceKind.FLOOR
+            }
+            RoomSurface(kind, center, n, x, plane.extentX, plane.extentZ)
+        }
+        val lowest = found.filter { it.kind == SurfaceKind.FLOOR }.minOfOrNull { it.center.y }
+        room = RoomMap(found.map {
+            if (it.kind == SurfaceKind.FLOOR && lowest != null && it.center.y > lowest + 0.35f) it.copy(kind = SurfaceKind.TABLE) else it
+        })
     }
 
     private fun mapScreen(frame: Frame) {
@@ -238,4 +275,6 @@ class WalkTracking(private val activity: Activity, private val hands: HandTracke
             return ByteArray(buffer.remaining()).also { buffer.get(it) }
         }
     }
+
+    private companion object { const val ROOM_EVERY_MS = 1000L }
 }

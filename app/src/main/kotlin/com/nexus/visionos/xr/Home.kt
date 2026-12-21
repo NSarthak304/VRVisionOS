@@ -218,6 +218,11 @@ internal fun controlCenter(context: Context, shell: Shell): SpatialApp {
             val locked = shell.windowLocked(AppType.CENTER) == true
             tile(R.drawable.ic_ui_lock, if (locked) R.string.unlock_window else R.string.lock_window, locked) { shell.toggleWindowLock() }
         }
+        // Walk mode's room tools.
+        if (settings.mode == XrSettings.MODE_WALK) line {
+            tile(R.drawable.ic_ui_fit, R.string.room_scan) { shell.scanRoom() }
+            tile(R.drawable.ic_ui_lock, R.string.room_pin) { shell.pinToWalls() }
+        }
         line {
             tile(R.drawable.ic_ui_launcher, R.string.app_home) { shell.open(AppType.HOME) }
             tile(R.drawable.ic_ui_settings, R.string.app_controls) { shell.open(AppType.SETTINGS) }

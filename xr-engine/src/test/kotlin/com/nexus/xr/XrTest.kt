@@ -1933,4 +1933,25 @@ class XrTest {
         assertFalse(StoreCatalog.validPackage("../evil"))
         assertFalse(StoreCatalog.validPackage("nodots"))
     }
+
+    @Test fun windowsPinFlatOntoTheWallOrCeilingTheyFace() {
+        // A wall 3 m ahead (normal pointing back at the viewer) and a ceiling 2.5 m up.
+        val wall = RoomSurface(SurfaceKind.WALL, Vec3(0f, 0f, -3f), Vec3(0f, 0f, 1f), Vec3(1f, 0f, 0f), 4f, 2.5f)
+        val ceiling = RoomSurface(SurfaceKind.CEILING, Vec3(0f, 2.5f, 0f), Vec3(0f, -1f, 0f), Vec3(1f, 0f, 0f), 4f, 4f)
+        val floor = RoomSurface(SurfaceKind.FLOOR, Vec3(0f, -1.5f, 0f), Vec3(0f, 1f, 0f), Vec3(1f, 0f, 0f), 3f, 4f)
+        val room = RoomMap(listOf(wall, ceiling, floor))
+        assertEquals(12f, room.floorArea, 1e-4f)
+        val ahead = SpatialWindow(1, AppType.NOTES, yaw = 0.1f, pitch = 0f, distance = 1.7f, width = 0.9f, height = 0.6f)
+        val pinned = room.pin(ahead, Vec3(0f, 0f, 0f))!!
+        assertTrue(pinned.locked)
+        assertEquals(0f, pinned.yaw, 1e-4f) // turned square to the wall
+        assertEquals(-3f + RoomMap.GAP, pinned.center.z, 1e-3f)
+        val up = ahead.copy(pitch = 1.0f)
+        val onCeiling = room.pin(up, Vec3(0f, 0f, 0f))!!
+        assertEquals(2.5f - RoomMap.GAP, onCeiling.center.y, 0.05f)
+        // Behind the viewer there is no wall: nothing changes.
+        assertNull(room.pin(ahead.copy(yaw = 3.1f), Vec3(0f, 0f, 0f)))
+        // Far to the side of the found part of the wall does not count either.
+        assertNull(room.hit(Vec3(0f, 0f, 0f), direction(1.2f, 0f), setOf(SurfaceKind.WALL)))
+    }
 }

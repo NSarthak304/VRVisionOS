@@ -119,6 +119,10 @@ interface Shell {
     /** The AI service and model that answers, for example "Claude · Opus 5.5". */
     fun aiLabel(): String
     /** Moves on to the next AI model that has a key, then to the next service. */
+    /** Walk mode: pins unlocked windows to the wall or ceiling each one faces. */
+    fun pinToWalls()
+    /** Walk mode: says what the room scan has found. */
+    fun scanRoom()
     /** Steps Sit, Walk, Drive. */
     fun nextMode()
     fun setMode(mode: Int)

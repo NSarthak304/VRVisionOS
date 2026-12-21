@@ -105,6 +105,8 @@ enum class Act(val group: String, vararg val phrases: String) {
     WALK_OFF("view", "walk mode off", "stop walk mode"),
     SIT_MODE("view", "sit mode", "seated mode", "sitting mode"),
     DRIVE_MODE("view", "drive mode", "car mode", "travel mode"),
+    PIN_WALLS("view", "pin to walls", "pin to wall", "stick to walls", "stick to wall", "pin windows"),
+    SCAN_ROOM("view", "scan room", "scan the room", "room scan"),
 
     // Capture and system
     START_RECORDING("system", "start recording", "record video"),

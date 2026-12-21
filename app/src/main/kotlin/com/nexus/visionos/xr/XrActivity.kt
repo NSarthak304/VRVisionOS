@@ -983,6 +983,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         }
         showListening()
         followInDrive(now)
+        pinOnceWallsAreFound()
         settleStart(now)
         playAmbience()
 
@@ -3157,6 +3158,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.WALK_ON -> setMode(XrSettings.MODE_WALK)
             Act.WALK_OFF, Act.SIT_MODE -> setMode(XrSettings.MODE_SIT)
             Act.DRIVE_MODE -> setMode(XrSettings.MODE_DRIVE)
+            Act.PIN_WALLS -> pinToWalls()
+            Act.SCAN_ROOM -> scanRoom()
             Act.NEXT_SCENE -> { settings.scene = Places.next(this, settings.scene); settings.passthrough = false; settingsChanged() }
             Act.START_RECORDING -> { if (recording != null) return false; toggleRecording(); return recording != null }
             Act.STOP_RECORDING -> { if (recording == null) return false; toggleRecording() }
@@ -3334,6 +3337,53 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             XrSettings.MODE_DRIVE -> say(getString(R.string.mode_drive_note), 9000)
             // Walk mode says its own safety note when tracking starts.
         }
+    }
+
+    /** Walk mode pins the open windows to the walls once, as soon as the scan has found one. */
+    private var autoPinned = false
+
+    private fun pinOnceWallsAreFound() {
+        val tracking = walking
+        if (settings.mode != XrSettings.MODE_WALK || tracking == null) { autoPinned = false; return }
+        if (autoPinned || tracking.room.walls.isEmpty()) return
+        autoPinned = true
+        val count = pinWindows(tracking.room)
+        if (count > 0) say(getString(R.string.room_pinned, count), 6000)
+    }
+
+    /** Pins every unlocked window to the wall or ceiling it faces. Returns how many moved. */
+    private fun pinWindows(room: com.nexus.xr.RoomMap): Int {
+        var count = 0
+        for (w in windows.windows.filter { !it.locked && !it.minimized && !it.app.isFixture && it.app != AppType.HOME }) {
+            val pinned = room.pin(w, windows.viewer) ?: continue
+            windows.replace(pinned)
+            count++
+        }
+        return count
+    }
+
+    override fun pinToWalls() {
+        val tracking = walking
+        if (settings.mode != XrSettings.MODE_WALK || tracking == null) {
+            setMode(XrSettings.MODE_WALK)
+            return say(getString(R.string.room_needs_walk), 7000)
+        }
+        if (tracking.room.walls.isEmpty()) return say(getString(R.string.room_no_walls), 7000)
+        val count = pinWindows(tracking.room)
+        say(if (count > 0) getString(R.string.room_pinned, count) else getString(R.string.room_none_faced), 6000)
+    }
+
+    override fun scanRoom() {
+        val tracking = walking
+        if (settings.mode != XrSettings.MODE_WALK || tracking == null) {
+            setMode(XrSettings.MODE_WALK)
+            return say(getString(R.string.room_needs_walk), 7000)
+        }
+        val room = tracking.room
+        say(getString(
+            R.string.room_summary, room.walls.size, room.floorArea,
+            getString(if (room.hasCeiling) R.string.room_ceiling_yes else R.string.room_ceiling_no)
+        ), 9000)
     }
 
     /** Where the windows face in Drive mode; NaN until the first frame there. */

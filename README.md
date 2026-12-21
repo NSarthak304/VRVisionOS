@@ -200,6 +200,9 @@ flowchart LR
   the phone for those. Install buttons only answer a hand, never a spoken or AI-chosen click.
 - **Modes:** Sit spreads windows all around you; Walk keeps them in the room with ARCore; Drive (passengers
   only) carries them along and follows the car's turns. Fingertip pointers replace the hand outline.
+- **Room scan (Walk mode):** ARCore finds walls, floor, ceiling and tables as you look around. Open windows
+  are pinned flat to the wall (or ceiling) they face as soon as a wall is found, and stay there until you
+  unlock them. Scan room says what was found; Pin to walls pins again. Say “scan room” or “pin to walls”.
 - **Drag and drop:** press a photo, video, file or folder and drag it out past the window's edge. Let go in empty
   space and it opens in a window of its own right there (photos in Photos, videos in a Player window that plays
   just that video, folders in a new Files window). Let go on another window to hand it over: onto a Files window

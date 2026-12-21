@@ -481,6 +481,15 @@
     <string name="store_ready">%1$s %2$s downloaded. Continue on the phone screen to install it.</string>
     <string name="store_no_release">F-Droid lists no version of this app.</string>
     <string name="store_failed">Download failed: %1$s</string>
+    <string name="room_scan">Scan room</string>
+    <string name="room_pin">Pin to walls</string>
+    <string name="room_pinned">%1$d windows pinned to the walls. Unlock one to move it.</string>
+    <string name="room_none_faced">No window faces a wall that has been found yet. Look at a wall for a moment, then try again.</string>
+    <string name="room_no_walls">No walls found yet. Look slowly around the room, at walls with some texture or pictures.</string>
+    <string name="room_needs_walk">Walk mode is on. Look slowly around the room so it can find the walls, floor and ceiling.</string>
+    <string name="room_summary">Room scan: %1$d walls, %2$.1f m² of floor, %3$s. Keep looking around to find more.</string>
+    <string name="room_ceiling_yes">ceiling found</string>
+    <string name="room_ceiling_no">no ceiling yet</string>
     <string name="mode">Mode</string>
     <string name="mode_sit">Sit</string>
     <string name="mode_walk">Walk</string>

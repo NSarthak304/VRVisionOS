@@ -42,6 +42,18 @@ class PoseFusion {
         return Pose6(rotation * raw, rotation.rotate(lastPosition - origin))
     }
 
+    /** A point given in tracking coordinates, in the app's world. */
+    @Synchronized fun toWorld(point: Vec3): Vec3? {
+        val turn = yaw ?: return null
+        return Quat.axisAngle(Vec3(0f, 1f, 0f), turn).rotate(point - origin)
+    }
+
+    /** A direction given in tracking coordinates, in the app's world. */
+    @Synchronized fun directionToWorld(dir: Vec3): Vec3? {
+        val turn = yaw ?: return null
+        return Quat.axisAngle(Vec3(0f, 1f, 0f), turn).rotate(dir)
+    }
+
     /** The current spot becomes the middle and the current direction becomes forward. */
     @Synchronized fun recenter(sensor: Quat) {
         val raw = (if (tracking) lastRaw else correction?.let { it * sensor }) ?: return

@@ -66,6 +66,7 @@ internal fun photos(context: Context, shell: Shell, start: DragItem? = null): Sp
     fun viewer(index: Int) {
         body.removeAllViews()
         val image = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        image.setImageDrawable(ShimmerDrawable(context.px(18).toFloat()))
         pictures.load(shown[index], 1400, image)
         // Drag the picture out of the window to give it a window of its own.
         image.draggable(DragItem(shown[index], "", "image/*"))
@@ -100,6 +101,7 @@ internal fun photos(context: Context, shell: Shell, start: DragItem? = null): Sp
                             foreground = glassStates(body = 0x04, radius = context.px(14).toFloat())
                             setOnClickListener { viewer(index) }
                         }
+                        thumb.setImageDrawable(ShimmerDrawable(context.px(14).toFloat()))
                         pictures.load(shown[index], 240, thumb)
                         thumb.draggable(DragItem(shown[index], "", "image/*"))
                         addView(thumb, LinearLayout.LayoutParams(0, -1, 1f).apply { setMargins(context.px(5), context.px(5), context.px(5), context.px(5)) })

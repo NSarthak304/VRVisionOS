@@ -317,8 +317,34 @@ class SpatialSurface(
     }
 
     /** Lights up and slightly lifts the one control being aimed at. */
+    private var hint: HintDrawable? = null
+    private val showHint = Runnable { hovered?.let(::hintOver) }
+
+    /** A small label over an icon-only button, once it has been looked at for a moment. */
+    private fun hintOver(view: View) {
+        val text = view.getTag(com.nexus.visionos.R.id.look_hint) as? String ?: return
+        val overlay = (root as? ViewGroup)?.overlay ?: return
+        clearHint()
+        val label = HintDrawable(text, view.resources.displayMetrics.density)
+        val at = IntArray(2).also(view::getLocationInWindow)
+        val left = (at[0] + view.width / 2 - label.width / 2).coerceIn(0, (width - label.width).coerceAtLeast(0))
+        // Above the button, or below it at the top edge.
+        val top = (at[1] - label.height - 6).let { if (it < 0) at[1] + view.height + 6 else it }
+        label.setBounds(left, top, left + label.width, top + label.height)
+        overlay.add(label)
+        hint = label
+    }
+
+    private fun clearHint() {
+        hint?.let { (root as? ViewGroup)?.overlay?.remove(it) }
+        hint = null
+    }
+
     private fun show(next: View?) {
         if (next === hovered) return
+        root?.removeCallbacks(showHint)
+        clearHint()
+        if (next?.getTag(com.nexus.visionos.R.id.look_hint) != null) root?.postDelayed(showHint, HINT_DELAY_MS)
         hovered?.let { old ->
             old.isHovered = false
             old.animate().cancel()
@@ -492,5 +518,7 @@ class SpatialSurface(
         const val DPI = 200
         /** Movement, in window pixels, before a held press becomes a drag. */
         const val SLOP = 32f
+        /** How long an icon is looked at before its name shows. */
+        const val HINT_DELAY_MS = 450L
     }
 }

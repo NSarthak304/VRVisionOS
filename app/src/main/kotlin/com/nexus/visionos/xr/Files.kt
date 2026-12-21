@@ -28,13 +28,15 @@ import java.util.concurrent.Executors
 
 private const val MAX_IMPORT_BYTES = 1024L * 1024 * 1024
 private const val MAX_TEXT_BYTES = 256 * 1024
+/** A ring filling up, for copy progress. */
+private val RINGS = listOf("○", "◔", "◑", "◕", "●")
 
 /** The app's private "My files" folder, which holds copies of whatever the user imported. */
 object Imports {
     fun folder(context: Context) = File(context.applicationContext.filesDir, "imports").apply { mkdirs() }
 
     /** Copies one picked file in. Call off the main thread. */
-    fun add(context: Context, source: Uri): Boolean {
+    fun add(context: Context, source: Uri, progress: ((Long) -> Unit)? = null): Boolean {
         var target: File? = null
         return try {
             var name = "file"
@@ -48,12 +50,15 @@ object Imports {
                 partial.outputStream().use { output ->
                     val buffer = ByteArray(64 * 1024)
                     var total = 0L
+                    var reported = 0L
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
                         total += read
                         check(total <= MAX_IMPORT_BYTES && partial.parentFile!!.usableSpace > buffer.size * 4L) { "Too large" }
                         output.write(buffer, 0, read)
+                        // About every megabyte, so the screen is not flooded with updates.
+                        if (progress != null && total - reported >= 1024 * 1024) { reported = total; progress(total) }
                     }
                 }
             }
@@ -127,6 +132,8 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
     lateinit var location: TextView
     lateinit var tabs: LinearLayout
     lateinit var list: () -> Unit
+    /** Counts folder listings, so only the newest one is shown. */
+    var listing = 0
 
     fun leave() {
         flush()
@@ -367,9 +374,19 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
         }
         val root = tree ?: run { location.text = ""; return@list message(context.getString(R.string.files_empty)) }
         location.text = path.joinToString(" / ") { it.second }
-        val items = runCatching { folderChildren(root, path.last().first) }.getOrNull()
-            ?: return@list message(context.getString(R.string.file_unreadable))
-        rows(items.sortedWith(compareBy({ it.folderId == null }, { it.name.lowercase() })))
+        // A phone folder can be slow to list: placeholders show until it arrives, and the window stays responsive.
+        val asked = ++listing
+        val folder = path.last().first
+        leave()
+        body.addView(context.placeholderRows(6, context.px(42)))
+        executor.execute {
+            val items = runCatching { folderChildren(root, folder) }.getOrNull()
+            main.post {
+                if (asked != listing) return@post
+                if (items == null) message(context.getString(R.string.file_unreadable))
+                else rows(items.sortedWith(compareBy({ it.folderId == null }, { it.name.lowercase() })))
+            }
+        }
     }
 
     val view = context.vertical {
@@ -390,6 +407,32 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
         }
     }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "file"
 
+    fun sizeOf(uri: Uri): Long = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }
+    }.getOrNull() ?: (if (uri.scheme == "file") uri.path?.let { File(it).length() } else null) ?: 0L
+
+    /** Copies on the worker thread, showing a filling ring and the share done in the location line. */
+    fun copyShowing(input: java.io.InputStream, output: java.io.OutputStream, total: Long) {
+        val buffer = ByteArray(64 * 1024)
+        var done = 0L
+        var shown = -1
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            output.write(buffer, 0, read)
+            done += read
+            if (total > 0) {
+                val percent = (done * 100 / total).toInt().coerceIn(0, 100)
+                if (percent != shown) {
+                    shown = percent
+                    main.post { location.text = RINGS[percent * (RINGS.size - 1) / 100] + "  " + context.getString(R.string.loading_copy, percent) }
+                }
+            }
+        }
+    }
+
     /** Something dragged in from another window: imported, moved within the phone folder, or copied into it. */
     fun take(item: DragItem): Boolean {
         val resolver = context.contentResolver
@@ -397,7 +440,13 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
             if (item.file != null || item.isFolder) return false
             location.text = context.getString(R.string.working)
             executor.execute {
-                val done = Imports.add(context.applicationContext, item.uri)
+                val total = sizeOf(item.uri)
+                val done = Imports.add(context.applicationContext, item.uri) { copied ->
+                    if (total > 0) {
+                        val percent = (copied * 100 / total).toInt().coerceIn(0, 100)
+                        main.post { location.text = RINGS[percent * (RINGS.size - 1) / 100] + "  " + context.getString(R.string.loading_copy, percent) }
+                    }
+                }
                 main.post { report(if (done) R.string.drop_copied else R.string.drop_failed) }
             }
             return true
@@ -424,7 +473,10 @@ internal fun files(context: Context, shell: Shell, start: DragItem? = null): Spa
             val done = runCatching {
                 val mime = resolver.getType(item.uri) ?: item.mime.takeIf { '*' !in it } ?: "application/octet-stream"
                 made = DocumentsContract.createDocument(resolver, folder, mime, item.name.ifBlank { nameOf(item.uri) })
-                resolver.openOutputStream(made!!)!!.use { out -> resolver.openInputStream(item.uri)!!.use { it.copyTo(out) } }
+                val total = sizeOf(item.uri)
+                resolver.openOutputStream(made!!)!!.use { out ->
+                    resolver.openInputStream(item.uri)!!.use { copyShowing(it, out, total) }
+                }
             }.isSuccess
             if (!done) made?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
             main.post { report(if (done) R.string.drop_copied else R.string.drop_failed) }

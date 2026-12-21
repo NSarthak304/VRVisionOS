@@ -2,4 +2,6 @@
 <resources>
     <!-- What a view carries when it is dragged out of its window. -->
     <item name="drag_item" type="id" />
+    <!-- The name shown over an icon-only button when it is looked at. -->
+    <item name="look_hint" type="id" />
 </resources>

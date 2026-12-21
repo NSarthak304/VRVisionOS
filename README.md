@@ -197,6 +197,9 @@ flowchart LR
   just that video, folders in a new Files window). Let go on another window to hand it over: onto a Files window
   to copy it into My files, move it between folders of the chosen phone folder, or copy a My files item into it.
   Files has a New window button for working with two folders side by side.
+- **Feedback while you wait:** a breathing orb shows while the AI is thinking, AI answers appear word by word,
+  photos and phone folders show shimmering placeholders while they load, copies show a filling ring with the
+  percentage, and icon-only buttons show their name after you look at them for a moment.
 - **Android apps (optional, experimental):** on Android 12 or newer, several installed apps can
   be open at once in Nexus windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
   phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not

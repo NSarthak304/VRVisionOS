@@ -139,6 +139,8 @@ internal fun LinearLayout.iconKey(
     it.background = glassStates(if (active) 0x7FC4FF else 0xFFFFFF, if (active) 0x5A else 0x26, context.px(18).toFloat())
     it.isClickable = true
     it.contentDescription = label
+    // An icon on its own gets a name, shown in a small label when it is looked at.
+    if (label == null) ICON_HINTS[icon]?.let { hint -> it.setTag(R.id.look_hint, context.getString(hint)) }
     it.setOnClickListener { _ -> click() }
     it.addView(ImageView(context).apply { setImageResource(icon) }, LinearLayout.LayoutParams(context.px(20), context.px(20)))
     if (label != null) it.addView(TextView(context).apply {
@@ -270,3 +272,79 @@ internal fun ticker(periodMs: Long, update: () -> Unit): () -> Unit {
 }
 
 internal val closeIcon get() = R.drawable.ic_ui_close
+
+
+/** Names for buttons that show only an icon. */
+private val ICON_HINTS = mapOf(
+    R.drawable.ic_ui_back to R.string.hint_back,
+    R.drawable.ic_ui_forward to R.string.hint_forward,
+    R.drawable.ic_ui_close to R.string.hint_close,
+    R.drawable.ic_ui_play to R.string.hint_play,
+    R.drawable.ic_ui_pause to R.string.hint_pause,
+    R.drawable.ic_ui_rewind to R.string.hint_rewind,
+    R.drawable.ic_ui_skip to R.string.hint_skip,
+    R.drawable.ic_ui_mic to R.string.hint_dictate,
+    R.drawable.ic_ui_keyboard to R.string.hint_keyboard,
+    R.drawable.ic_ui_shift to R.string.hint_shift,
+    R.drawable.ic_ui_up to R.string.hint_up,
+    R.drawable.ic_ui_delete to R.string.hint_delete,
+    R.drawable.ic_ui_settings to R.string.hint_options,
+    R.drawable.ic_ui_reload to R.string.hint_reload,
+    R.drawable.ic_ui_enter to R.string.hint_enter,
+)
+
+/** A glass placeholder with a soft light sweeping across it, shown while something loads. */
+internal class ShimmerDrawable(private val radius: Float) : Drawable(), Runnable {
+    private val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
+    private val shine = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val box = RectF()
+    private val start = android.os.SystemClock.uptimeMillis()
+
+    override fun draw(canvas: Canvas) {
+        box.set(bounds)
+        canvas.drawRoundRect(box, radius, radius, base)
+        if (Motion.level == 0) {
+            val width = bounds.width().toFloat().coerceAtLeast(1f)
+            val t = ((android.os.SystemClock.uptimeMillis() - start) % 1400) / 1400f
+            val x = bounds.left - width + t * width * 3
+            shine.shader = LinearGradient(x, 0f, x + width, 0f, intArrayOf(0, 0x26FFFFFF, 0), null, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(box, radius, radius, shine)
+            scheduleSelf(this, android.os.SystemClock.uptimeMillis() + 40)
+        }
+    }
+
+    override fun run() = invalidateSelf()
+    override fun setAlpha(alpha: Int) { base.alpha = alpha / 8 }
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/** Rows of placeholders standing in for a list that is still loading. */
+internal fun Context.placeholderRows(count: Int, height: Int): View = vertical {
+    repeat(count) {
+        addView(View(context).apply { background = ShimmerDrawable(px(14).toFloat()) },
+            LinearLayout.LayoutParams(-1, height).apply { setMargins(px(6), px(4), px(6), px(4)) })
+    }
+}
+
+/** The small glass label over a looked-at icon button. */
+internal class HintDrawable(text: String, density: Float) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textSize = 13 * density }
+    private val back = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6262B36.toInt() }
+    private val label = text
+    private val pad = 8 * density
+    val width = (paint.measureText(text) + pad * 2).toInt()
+    val height = (paint.textSize + pad * 1.4f).toInt()
+
+    override fun draw(canvas: Canvas) {
+        val box = RectF(bounds)
+        canvas.drawRoundRect(box, box.height() / 2, box.height() / 2, back)
+        canvas.drawText(label, box.left + pad, box.centerY() - (paint.ascent() + paint.descent()) / 2, paint)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha; back.alpha = alpha * 0xE6 / 255 }
+    override fun setColorFilter(colorFilter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}

@@ -160,7 +160,12 @@ jobs:
             for attempt in 1 2 3 4; do
               git push && break
               sleep $((attempt * 5))
-              git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)"
+              if ! git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)"; then
+                # Two releases edited the gallery at once; the newer release's gallery wins.
+                git rebase --abort || true
+                echo "::notice::README gallery left to the newer release"
+                break
+              fi
             done
           fi
 

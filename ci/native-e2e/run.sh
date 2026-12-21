@@ -171,7 +171,7 @@ continue_if_halted() {
   echo "the safety screen stayed; tapping to continue"
   adb shell input tap $((W / 2)) $((H / 2)); sleep 8
 }
-open_in_nexus() { ui tap "Open Probe target in Nexus" 60; }
+open_in_nexus() { ui tap "Open Probe target in Arise" 60; }
 hold_sideways
 
 adb logcat -c

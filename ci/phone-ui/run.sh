@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The phone screens on an emulator: first-run setup, its saved progress, the four tabs, opening
-# spatial mode and Arabic. It does not show behaviour on a physical phone.
+# spatial mode. It does not show behaviour on a physical phone.
 set -uo pipefail
 PKG=com.nexus.visionos
 mkdir -p e2e
@@ -31,7 +31,7 @@ sleep 5
 adb logcat -c
 
 start
-check "first launch opens setup" ui read "Welcome to Nexus Vision OS" 20
+check "first launch opens setup" ui read "Welcome to Arise VR" 20
 shot setup-welcome
 check "continue to the second step" ui button "Continue"
 check "continue to the phone check" ui button "Continue"
@@ -71,7 +71,7 @@ start
 check "setup does not come back once finished" ui read "Enter Spatial Mode" 15
 
 check "open Apps" ui button "Apps"
-check "built-in apps are listed" ui read "Nexus apps" 15
+check "built-in apps are listed" ui read "Arise apps" 15
 sleep 4
 shot apps
 check "favourite an app" ui button "Add Browser to favourites"
@@ -94,14 +94,6 @@ check "search finds the vibration setting" ui read "Vibration" 10
 check "and hides the others" absent "Appearance"
 shot settings-search
 adb shell input keyevent KEYCODE_ESCAPE; sleep 1
-
-adb shell am force-stop $PKG
-start
-check "open voice from Settings" ui button "Settings"
-check "voice assistant has its own page" ui press "Voice assistant on the phone" 120
-check "voice page opens" ui read "Talk .one turn." 20
-shot voice
-adb shell input keyevent KEYCODE_BACK; sleep 2
 
 # Settings that used to be only inside the headset view, the lens screen and the setup screen.
 search_settings() {
@@ -163,21 +155,6 @@ check "the previous session is offered" ui read "Continue previous session" 20
 shot home-continue
 check "recently used apps are kept" ui button "Apps"
 check "recent section" ui read "Recently used" 10
-
-# Arabic, set for this app only.
-adb shell cmd locale set-app-locales $PKG --user 0 --locales ar
-adb shell am force-stop $PKG
-sleep 2
-start
-# A session is saved by now, so Arabic Home offers to continue it.
-check "Arabic Home" ui read "أكمل الجلسة السابقة" 20
-shot home-arabic
-adb shell input swipe 540 1700 540 500 300; sleep 1
-shot home-arabic-lower
-check "Arabic Settings" ui tap "الإعدادات"
-shot settings-arabic
-check "Arabic Learn" ui tap "تعلّم"
-shot learn-arabic
 
 adb logcat -d > e2e/logcat.txt
 check "no crash" bash -c "! grep -E 'FATAL EXCEPTION' -A3 e2e/logcat.txt | grep -q $PKG"

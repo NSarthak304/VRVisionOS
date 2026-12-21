@@ -15,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.display.DisplayManager
@@ -81,6 +82,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val dwell = DwellClick()
     private var gazeTap = false
     private var lastCentreRay: Ray? = null
+    /** Whether the screen's turning is held still for the headset. */
+    private var rotationHeld = false
     private val poseHold = PoseHold()
     private val air = AirInput(this)
     private var airUntil = 0L
@@ -873,6 +876,12 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         testDropsTheCamera(now)
         watchReconnect(now)
 
+        // In a VR Box a head tilted far back or down can flip the phone's landscape side, which turns
+        // the whole view upside down mid-use. The screen keeps its current way up while in the headset.
+        if (stereo != rotationHeld) {
+            rotationHeld = stereo
+            requestedOrientation = if (stereo) ActivityInfo.SCREEN_ORIENTATION_LOCKED else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
         if (fitDragging && !stereo) {
             fitDragging = false
             hudUntil = 0
@@ -1746,7 +1755,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val hit = controller.hoveredBy(GAZE_POINTER) ?: return null
         return when (hit.region) {
             Region.CONTENT -> surfaces[hit.windowId]?.takeIf { !it.handOnlyShowing }?.hoverTarget?.let { hit.windowId to it }
-            Region.CLOSE, Region.MINIMIZE, Region.NEARER, Region.FARTHER, Region.BACK, Region.ROTATE -> hit.windowId to hit.region
+            Region.CLOSE, Region.MINIMIZE, Region.NEARER, Region.FARTHER, Region.BACK, Region.ROTATE, Region.LOCK -> hit.windowId to hit.region
             else -> null
         }
     }
@@ -1799,6 +1808,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Region.CLOSE -> stats.closes++
             else -> {}
         }
+    }
+
+    override fun onLockButton(windowId: Int) {
+        val window = windows.get(windowId) ?: return
+        setLock(window, !window.locked)
     }
 
     override fun onLocked(windowId: Int) {
@@ -2813,6 +2827,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun recenter() {
         stats.recenters++
         feedback.done()
+        // Locked windows are pinned to the room, so the new straight-ahead must not carry them along.
+        val before = currentPose()
+        windows.keepLockedThrough(yawOf(before.orientation), before.position)
         faceForward()
         arrange()
     }

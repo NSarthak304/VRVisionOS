@@ -1759,4 +1759,40 @@ class XrTest {
         for (t in 3200L..4200L step 100) fired = fired || d.update("b", t)
         assertTrue(fired)
     }
+
+    @Test fun thePinUnderAWindowAsksToLockIt() {
+        val m = WindowManager()
+        val pinned = mutableListOf<Int>()
+        val c = InteractionController(m, object : InteractionListener {
+            override fun onContentTouch(windowId: Int, action: TouchAction, u: Float, v: Float) {}
+            override fun onClosed(windowId: Int) {}
+            override fun onLockButton(windowId: Int) { pinned += windowId }
+        })
+        val w = m.open(AppType.NOTES, 0f)
+        val pin = controlLayout(w).first { it.region == Region.LOCK }
+        val at = Ray(Vec3(0f, 0f, 0f), w.point(pin.x, pin.y).normalized())
+        assertEquals(Region.LOCK, m.pick(at)?.region)
+        c.handle(1, PointerPhase.DOWN, at); c.handle(1, PointerPhase.UP, at)
+        assertEquals(listOf(w.id), pinned)
+        // Even a locked window keeps its pin, so it can be freed again.
+        m.replace(m.get(w.id)!!.copy(locked = true))
+        c.handle(1, PointerPhase.DOWN, at); c.handle(1, PointerPhase.UP, at)
+        assertEquals(listOf(w.id, w.id), pinned)
+    }
+
+    @Test fun lockedWindowsStayInTheRoomWhenTheViewIsRecentred() {
+        val m = WindowManager()
+        val locked = m.open(AppType.NOTES, 0.4f).let { m.replace(it.copy(locked = true)); m.get(it.id)!! }
+        val free = m.open(AppType.CLOCK, 0.4f)
+        val before = locked.point(0f, 0f)
+        // Recentring while looking 1.2 rad to the side makes that direction yaw 0.
+        val turn = 1.2f
+        m.keepLockedThrough(turn)
+        val after = m.get(locked.id)!!
+        assertEquals(0.4f - turn, after.yaw, 1e-4f)
+        // The same spot in the room, seen in the new frame: the old point turned by -turn.
+        val c = cos(turn); val s = sin(turn)
+        near(Vec3(before.x * c + before.z * s, before.y, before.z * c - before.x * s), after.point(0f, 0f))
+        assertEquals(free.yaw, m.get(free.id)!!.yaw, 0f)
+    }
 }

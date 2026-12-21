@@ -681,12 +681,15 @@ class XrRenderer(
                 Region.RESIZE, Region.RESIZE_LEFT -> R.drawable.ic_ui_resize
                 Region.BACK -> R.drawable.ic_ui_back
                 Region.ROTATE -> R.drawable.ic_ui_rotate
+                Region.LOCK -> R.drawable.ic_ui_lock
                 else -> 0
             }
             if (control.region == Region.GRAB) hh = 0.013f * grow
             val corner = control.region == Region.RESIZE || control.region == Region.RESIZE_LEFT
             if (!corner) {
-                glass(s, blurred, viewportW, viewportH, hw * 2, hh * 2, minOf(hw, hh), if (aimed) 1f else 0.12f, alpha)
+                // A locked window's pin stays lit, so it reads as "on" from across the room.
+                val lit = aimed || (control.region == Region.LOCK && win.locked)
+                glass(s, blurred, viewportW, viewportH, hw * 2, hh * 2, minOf(hw, hh), if (lit) 1f else 0.12f, alpha)
                 drawQuad(glassProgram, win, control.x - hw, control.y - hh, control.x + hw, control.y + hh)
             }
             if (icon != 0) {

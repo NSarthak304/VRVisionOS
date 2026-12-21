@@ -19,6 +19,8 @@ interface InteractionListener {
     fun onButton(region: Region) {}
     /** Something tried to move or resize a locked window. */
     fun onLocked(windowId: Int) {}
+    /** The pin under a window was pressed: lock it in place, or free it again. */
+    fun onLockButton(windowId: Int) {}
 }
 
 /**
@@ -215,6 +217,7 @@ class InteractionController(private val windows: WindowManager, private val list
             Region.CLOSE -> { windows.close(win.id); listener.onClosed(win.id) }
             Region.MINIMIZE -> windows.minimize(win.id)
             Region.BACK -> listener.onBack(win.id)
+            Region.LOCK -> listener.onLockButton(win.id)
             // Swaps the sides, so a tall (portrait) window becomes a wide (landscape) one and back.
             Region.ROTATE -> windows.replace(win.copy(width = win.height, height = win.width))
             Region.NEARER -> windows.replace(win.copy(distance = (win.distance - 0.2f).coerceAtLeast(0.9f)))

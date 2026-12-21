@@ -79,7 +79,7 @@ data class SpatialWindow(
 }
 
 /** BACK and ROTATE exist only on a window running another Android app. */
-enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, RESIZE_LEFT, BACK, ROTATE }
+enum class Region { CONTENT, TITLE, GRAB, CLOSE, MINIMIZE, FARTHER, NEARER, RESIZE, RESIZE_LEFT, BACK, ROTATE, LOCK }
 
 /** [u] and [v] are content coordinates in [0,1] from the top left (clamped outside it). */
 data class Hit(val windowId: Int, val region: Region, val t: Float, val u: Float, val v: Float)
@@ -88,7 +88,8 @@ data class Hit(val windowId: Int, val region: Region, val t: Float, val u: Float
 data class Control(val region: Region, val x: Float, val y: Float, val halfWidth: Float, val halfHeight: Float)
 
 /**
- * The separated controls under a window: close, minimize, grab bar, farther and nearer, with a
+ * The separated controls under a window: close, minimize, grab bar, farther, nearer and the
+ * pin that locks the window to its place in the room, with a
  * gap between each. A resize handle hugs each lower corner, clear of the row and the content.
  * Drawing and hit testing share this.
  */
@@ -116,6 +117,7 @@ fun controlLayout(win: SpatialWindow): List<Control> {
         Control(Region.GRAB, 0f, y, grabHalf, r),
         Control(Region.FARTHER, first, y, r, r),
         Control(Region.NEARER, second, y, r, r),
+        Control(Region.LOCK, back, y, r, r),
         Control(Region.RESIZE_LEFT, -cornerX, cornerY, CORNER, CORNER),
         Control(Region.RESIZE, cornerX, cornerY, CORNER, CORNER)
     )
@@ -279,6 +281,30 @@ class WindowManager(
 
     /** Where the viewer is now. New, restored and rearranged windows are placed around this point. */
     var viewer = Vec3(0f, 0f, 0f)
+
+    /**
+     * The view is about to be recentred: the place at [from] becomes the middle and the direction
+     * [turn] (a yaw) becomes straight ahead. Locked windows are moved the opposite way, so they
+     * stay exactly where they were put in the room. Unlocked ones are left to be rearranged.
+     */
+    fun keepLockedThrough(turn: Float, from: Vec3 = Vec3(0f, 0f, 0f)) {
+        fun turned(v: Vec3): Vec3 {
+            val c = kotlin.math.cos(turn)
+            val s = kotlin.math.sin(turn)
+            // Yaw is atan2(x, -z): the vector's yaw drops by [turn].
+            val ahead = -v.z
+            return Vec3(v.x * c - ahead * s, v.y, -(ahead * c + v.x * s))
+        }
+        for (i in items.indices) {
+            val w = items[i]
+            if (!w.locked) continue
+            val yaw = w.yaw - turn
+            items[i] = w.copy(
+                yaw = kotlin.math.atan2(kotlin.math.sin(yaw), kotlin.math.cos(yaw)),
+                anchor = turned(w.anchor - from), nudge = turned(w.nudge)
+            )
+        }
+    }
 
     /** Moves every window along, for when the world under them shifts. */
     fun shift(by: Vec3) {

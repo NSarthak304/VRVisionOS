@@ -212,6 +212,7 @@ val APP_INFO: Map<AppType, AppInfo> = listOf(
     AppInfo(AppType.GAMES, R.string.app_games, R.drawable.ic_ui_games, colours(0xFFFFC857, 0xFFD9661F)),
     AppInfo(AppType.WEATHER, R.string.app_weather, R.drawable.ic_ui_weather, colours(0xFF82D8FF, 0xFF2368C4)),
     AppInfo(AppType.VOICE, R.string.app_voice, R.drawable.ic_ui_mic, colours(0xFFB69CFF, 0xFF5A35B5)),
+    AppInfo(AppType.STORE, R.string.app_store, R.drawable.ic_ui_store, colours(0xFF7FD7FF, 0xFF3D5AFE)),
     AppInfo(AppType.NATIVE_APPS, R.string.app_native_apps, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
     AppInfo(AppType.NATIVE, R.string.app_native_window, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
     AppInfo(AppType.DOCK, R.string.app_dock, R.drawable.ic_ui_launcher, colours(0xFF8FA8D8, 0xFF50659A))

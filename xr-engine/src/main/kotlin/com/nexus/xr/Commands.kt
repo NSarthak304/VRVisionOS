@@ -363,6 +363,7 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
             AppType.PAINT to set("paint", "drawing", "draw"),
             AppType.CONVERTER to set("converter", "unit converter"),
             AppType.GAMES to set("games", "game"),
+            AppType.STORE to set("app store", "store", "play store", "f droid"),
             AppType.WEATHER to set("weather"),
             AppType.VOICE to set("voice", "voice control"),
             AppType.ASSISTANT to set("assistant")

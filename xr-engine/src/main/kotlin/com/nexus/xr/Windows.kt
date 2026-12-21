@@ -8,6 +8,8 @@ enum class AppType {
     TASKS, CALENDAR, PAINT, CONVERTER, GAMES, WEATHER, VOICE,
     /** The list of installed Android apps, and the window one of them runs in. */
     NATIVE_APPS, NATIVE,
+    /** Free apps from F-Droid, and links to Google Play. */
+    STORE,
     /** The taskbar under the windows. */
     DOCK;
 
@@ -489,6 +491,7 @@ class WindowManager(
         // Most phone apps are drawn for a tall screen.
         AppType.NATIVE -> 0.62f to 1.0f
         AppType.PRACTICE, AppType.CHECKUP -> 0.9f to 0.78f
+        AppType.STORE -> 0.95f to 0.85f
         else -> 0.9f to 0.65f
     }
 

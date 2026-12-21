@@ -1916,4 +1916,21 @@ class XrTest {
         assertEquals(VoiceCommand.Do(Act.DRIVE_MODE), VoiceCommands().parse("drive mode"))
         assertEquals(VoiceCommand.Do(Act.SIT_MODE), VoiceCommands().parse("sit mode"))
     }
+
+    @Test fun appStoreSearchesItsShelfAndReadsFdroidReleases() {
+        assertTrue(StoreCatalog.APPS.all { StoreCatalog.validPackage(it.packageName) })
+        assertEquals(StoreCatalog.APPS.size, StoreCatalog.APPS.map { it.packageName }.toSet().size)
+        assertEquals(listOf("org.videolan.vlc"), StoreCatalog.search("vlc").map { it.packageName })
+        assertTrue(StoreCatalog.search("offline maps").size >= 2)
+        assertTrue(StoreCatalog.search("", "Security").all { it.category == "Security" })
+        val json = """{"packageName":"org.videolan.vlc","suggestedVersionCode":13050407,"packages":[
+            {"versionName":"3.6.0 Beta 1","versionCode":13060100},{"versionName":"3.5.4","versionCode":13050407}]}"""
+        val release = StoreCatalog.release(json)!!
+        assertEquals("3.5.4", release.versionName)
+        assertEquals("https://f-droid.org/repo/org.videolan.vlc_13050407.apk", release.apkUrl("org.videolan.vlc"))
+        assertEquals(13060100L, StoreCatalog.release("""{"packages":[{"versionName":"a","versionCode":13060100}]}""")!!.versionCode)
+        assertNull(StoreCatalog.release("{}"))
+        assertFalse(StoreCatalog.validPackage("../evil"))
+        assertFalse(StoreCatalog.validPackage("nodots"))
+    }
 }

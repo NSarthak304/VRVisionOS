@@ -194,6 +194,12 @@ flowchart LR
   shortens or translates the selected text in place, or summarises or explains it aloud. Window picture in Control
   Center saves the window you look at to Photos. Dictation can be tidied by the AI, AI answers can be spoken, and
   holding the remote's Home key talks to the assistant.
+- **App Store:** a shelf of free, open-source apps from F-Droid (browsers, media, notes, maps, tools).
+  Install downloads the app inside the headset; the phone screen then shows it and Android asks you to
+  confirm. Google Play apps can't be installed from inside another app, so the store opens Google Play on
+  the phone for those. Install buttons only answer a hand, never a spoken or AI-chosen click.
+- **Modes:** Sit spreads windows all around you; Walk keeps them in the room with ARCore; Drive (passengers
+  only) carries them along and follows the car's turns. Fingertip pointers replace the hand outline.
 - **Drag and drop:** press a photo, video, file or folder and drag it out past the window's edge. Let go in empty
   space and it opens in a window of its own right there (photos in Photos, videos in a Player window that plays
   just that video, folders in a new Files window). Let go on another window to hand it over: onto a Files window

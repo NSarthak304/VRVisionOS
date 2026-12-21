@@ -164,7 +164,8 @@ object Shaders {
             vec2 q = max(abs(p) - uSize * 0.5 + uRadius, 0.0);
             vec2 normal = normalize(sign(p) * q + vec2(0.00001));
             float lit = max(dot(normal, vec2(-0.45, 0.89)), 0.0) + 0.55 * max(dot(normal, vec2(0.45, -0.89)), 0.0);
-            vec3 base = vec3(0.16, 0.18, 0.23);
+            // visionOS glass: a neutral, slightly warm grey rather than a blue tint.
+            vec3 base = vec3(0.27, 0.27, 0.28);
             if (uQuality > 0) {
                 vec2 screen = gl_FragCoord.xy / uViewport;
                 vec2 bend = -normal * edge * edge * 0.045;
@@ -175,11 +176,11 @@ object Shaders {
                 }
                 // Brighter surroundings get more tint, so white text stays readable.
                 float light = dot(behind, vec3(0.299, 0.587, 0.114));
-                vec3 vivid = mix(vec3(light), behind, 1.35);
-                base = mix(vivid, vec3(0.08, 0.10, 0.14), 0.34 + 0.34 * light) + 0.035;
+                vec3 vivid = mix(vec3(light), behind, 1.2);
+                base = mix(vivid, vec3(0.19, 0.19, 0.20), 0.42 + 0.30 * light) + 0.06;
             }
             float line = smoothstep(-0.006, -0.0015, d);
-            base += line * (0.16 + 0.62 * lit) + pow(edge, 3.0) * 0.10 * (0.4 + lit);
+            base += line * (0.10 + 0.42 * lit) + pow(edge, 3.0) * 0.08 * (0.4 + lit);
             if (uQuality > 0) base += 0.075 * smoothstep(0.30, 0.0, abs(vUv.x * 0.55 + (1.0 - vUv.y) - 0.30));
             base += uFocus * (0.07 + line * 0.25);
             float a = alpha * (uQuality > 0 ? 0.975 : 0.99) * uAlpha;

@@ -1850,4 +1850,22 @@ class XrTest {
         assertEquals(CameraLight.DARK, cameraLight(25f))
         assertEquals(CameraLight.FINE, cameraLight(120f))
     }
+
+    @Test fun aWindowNotInUseShowsOnlyItsBarAndCloseButton() {
+        val m = WindowManager().apply { compactBars = true }
+        val r = Recorder(); val c = InteractionController(m, r)
+        val back = m.open(AppType.NOTES, 0.9f)
+        val front = m.open(AppType.CLOCK, -0.9f)
+        val compact = controlLayout(m.get(back.id)!!, compact = true).map { it.region }.toSet()
+        assertEquals(setOf(Region.CLOSE, Region.GRAB, Region.RESIZE, Region.RESIZE_LEFT), compact)
+        // Minimize is not there to hit on the window not in use, but is on the one in use.
+        fun at(w: SpatialWindow, region: Region) = controlLayout(w).first { it.region == region }
+            .let { Ray(Vec3(0f, 0f, 0f), w.point(it.x, it.y).normalized()) }
+        assertNotEquals(Region.MINIMIZE, m.pick(at(m.get(back.id)!!, Region.MINIMIZE))?.region)
+        assertEquals(Region.MINIMIZE, m.pick(at(m.get(front.id)!!, Region.MINIMIZE))?.region)
+        // Its close button works in one press, although pressing brings the window into use.
+        val close = at(m.get(back.id)!!, Region.CLOSE)
+        c.handle(1, PointerPhase.DOWN, close); c.handle(1, PointerPhase.UP, close)
+        assertNull(m.get(back.id)); assertEquals(listOf(back.id), r.closed)
+    }
 }

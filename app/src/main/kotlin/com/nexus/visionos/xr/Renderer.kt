@@ -88,7 +88,9 @@ class Scene(
     /** How much of the virtual place shows through the camera view, 0 to 1 (the Crown). */
     val blend: Float = 0f,
     /** Home's icons float on a faint glass with no frame or title, as on visionOS. */
-    val floatingHome: Boolean = false
+    val floatingHome: Boolean = false,
+    /** Windows not in use show only their bar and close button. */
+    val compactBars: Boolean = false
 )
 
 /** Vertical field of view of one eye viewport, the same for the camera view and the virtual places. */
@@ -694,7 +696,7 @@ class XrRenderer(
             drawQuad(glassProgram, win, x - r, bottom, x + r, top)
         }
         // Separate glass buttons under the window, each with its own space.
-        for (control in controlLayout(win, win.id == s.focusedId)) {
+        for (control in controlLayout(win, win.id == s.focusedId, s.compactBars && win.id != s.focusedId)) {
             val aimed = (win.id to control.region) in s.highlights
             val grow = if (aimed) 1.16f else 1f
             val hw = control.halfWidth * grow

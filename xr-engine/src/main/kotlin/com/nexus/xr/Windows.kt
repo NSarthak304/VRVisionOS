@@ -99,7 +99,7 @@ data class Control(val region: Region, val x: Float, val y: Float, val halfWidth
  * gap between each. A resize handle hugs each lower corner, clear of the row and the content.
  * Drawing and hit testing share this.
  */
-fun controlLayout(win: SpatialWindow, ornament: Boolean = false): List<Control> {
+fun controlLayout(win: SpatialWindow, ornament: Boolean = false, compact: Boolean = false): List<Control> {
     // The taskbar has only a handle under it, to move it by. It has no close or minimize button.
     if (win.app == AppType.DOCK) return listOf(
         Control(Region.GRAB, 0f, -win.h / 2 - Dock.HANDLE_DROP, (win.w * 0.25f).coerceIn(0.05f, 0.12f), 0.02f)
@@ -117,6 +117,14 @@ fun controlLayout(win: SpatialWindow, ornament: Boolean = false): List<Control> 
         Control(Region.ROTATE, -(back + 2 * r + gap), y, r, r),
         Control(Region.BACK, -back, y, r, r)
     )
+    // As on visionOS, a window not in use shows only its bar and a small close button beside it.
+    if (compact) return listOf(
+        // Where the full row has it, so pressing it (which brings the window into use) still lands.
+        Control(Region.CLOSE, -second, y, r * COMPACT_CLOSE, r * COMPACT_CLOSE),
+        Control(Region.GRAB, 0f, y, grabHalf, r),
+        Control(Region.RESIZE_LEFT, -cornerX, cornerY, CORNER, CORNER),
+        Control(Region.RESIZE, cornerX, cornerY, CORNER, CORNER)
+    )
     return native + ornamentLayout(win, ornament) + listOf(
         Control(Region.CLOSE, -second, y, r, r),
         Control(Region.MINIMIZE, -first, y, r, r),
@@ -130,6 +138,9 @@ fun controlLayout(win: SpatialWindow, ornament: Boolean = false): List<Control> 
 }
 
 private const val CORNER = 0.035f
+
+/** The close button of a window not in use is this much smaller. */
+const val COMPACT_CLOSE = 0.75f
 
 /** Gap between the buttons stacked in an ornament. */
 const val ORNAMENT_GAP = 0.016f
@@ -180,7 +191,7 @@ fun planeHit(ray: Ray, win: SpatialWindow): Triple<Float, Float, Float>? {
 fun contentCoords(win: SpatialWindow, x: Float, y: Float) =
     Pair((x / win.w + 0.5f).coerceIn(0f, 1f), (0.5f - y / win.h).coerceIn(0f, 1f))
 
-fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false): Hit? {
+fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false, compact: Boolean = false): Hit? {
     val (t, x, y) = planeHit(ray, win) ?: return null
     val halfW = win.w / 2
     val halfH = win.h / 2
@@ -190,7 +201,7 @@ fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false): Hit? {
         y < -halfH || abs(x) > halfW -> {
             // Hit areas reach into half of each gap, which forgives an unsteady hand.
             val slack = SpatialWindow.CONTROL_GAP * 0.45f
-            controlLayout(win, ornament).firstOrNull {
+            controlLayout(win, ornament, compact).firstOrNull {
                 abs(x - it.x) <= it.halfWidth + slack && abs(y - it.y) <= it.halfHeight + slack
             }?.region ?: return null
         }
@@ -332,6 +343,9 @@ class WindowManager(
     fun shift(by: Vec3) {
         for (i in items.indices) items[i] = items[i].copy(anchor = items[i].anchor + by)
     }
+
+    /** Windows not in use show only their bar and close button, as on visionOS. */
+    var compactBars = false
 
     /** How far away new and rearranged windows are placed, in metres. */
     var defaultDistance = 1.7f
@@ -552,7 +566,7 @@ class WindowManager(
     fun pick(ray: Ray): Hit? {
         val shown = items.filter { !it.minimized }.map { onScreen(it) }
         val inUse = focused?.id
-        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it, it.id == inUse) }
+        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it, it.id == inUse, compactBars && it.id != inUse) }
     }
 
     /** Lays visible windows side by side around [headYaw]. */

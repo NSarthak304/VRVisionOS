@@ -903,6 +903,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val pose = currentPose()
         val orientation = pose.orientation
         windows.viewer = pose.position
+        windows.compactBars = settings.compactBars
         placeDock(orientation)
         val quality = minOf(settings.quality, 2 - level, heat.maxQuality)
         val base = Scene(
@@ -1064,7 +1065,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             stereo = base.stereo, passthrough = base.passthrough, quality = base.quality, ipd = base.ipd,
             distortion = base.distortion, cameraTurns = base.cameraTurns, displayDegrees = base.displayDegrees,
             cameraFov = base.cameraFov, trackedFov = base.trackedFov, blank = halted != null,
-            blend = settings.blend, floatingHome = settings.floatingHome
+            blend = settings.blend, floatingHome = settings.floatingHome, compactBars = settings.compactBars
         )
     }
 
@@ -1796,7 +1797,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             PointerPhase.DOWN -> {
                 if (gazeTap) return
                 if (windows.pick(ray) == null) {
-                    toggleInFront(AppType.HOME, look())
+                    // As on visionOS: look up for Control Center; anywhere else brings Home.
+                    val look = look()
+                    toggleInFront(if (pitchOf(look) > LOOK_UP) AppType.CENTER else AppType.HOME, look)
                     return
                 }
                 gazeTap = true
@@ -3050,6 +3053,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val TOUCH_POINTER = 100
         private const val GAZE_POINTER = 101
         private const val DWELL_MS = 1200L
+        /** Looking this far up (radians) and tapping on nothing opens Control Center. */
+        private const val LOOK_UP = 0.6f
         private const val LIGHT_GRACE_MS = 2500L
         private const val LIGHT_REPEAT_MS = 20_000L
         private const val KEY_DWELL_MS = 750L

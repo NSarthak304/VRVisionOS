@@ -97,8 +97,12 @@ This copy is tuned for a plain phone-in-a-box viewer (VR Box, Cardboard and simi
 | Press the viewer's trigger button (it taps the screen) | Clicks what the dot is on, like a Vision Pro pinch |
 | Hold the trigger and turn your head | Drags: move a window by its bar, scroll, or resize from a corner |
 | No button on your viewer? Rest your gaze on a control | A ring fills around the dot and it clicks after about a second |
+| Tap where there is no window | Brings Home in front of you, like pressing the Digital Crown; look up first for Control Center |
+| Pinch (if your viewer leaves the camera open) | Look and pinch, as on Vision Pro: your gaze aims, a pinch anywhere clicks; hold a pinch on nothing for Home |
 
-Both are on by default and can be switched off in **Settings → Headset** (Screen tap clicks, Look to select). Hands, voice, and Bluetooth controllers keep working alongside them. Use **Screen fit** and the IPD / lens curve steppers in the same place to match your viewer's lenses.
+**More visionOS touches:** a pin under each window locks it to its place in the room (recentring keeps it there), an ornament beside the window in use holds Home / bring here / keyboard / voice, windows not in use show only their bar and close button, Home floats without a frame, neutral grey glass, and **Environment −/+** in Control Center fades a virtual place in over the room like turning the Crown. A Bluetooth VR or selfie remote works too: volume up or play clicks, volume down opens Home, next/previous turn the environment. If the viewer's front panel covers the camera, or the room is too dark for hands, the app says so in both eyes and offers the Flashlight.
+
+All of these are on by default and can be switched off in **Settings → Headset**. Hands, voice, and Bluetooth controllers keep working alongside them. Use **Screen fit** and the IPD / lens curve steppers in the same place to match your viewer's lenses.
 
 > Based on [CarlosPeterDev/Vision-OS](https://github.com/CarlosPeterDev/Vision-OS). If the original app is installed, uninstall it before installing a build from this repository, since build numbers start again from 1.
 

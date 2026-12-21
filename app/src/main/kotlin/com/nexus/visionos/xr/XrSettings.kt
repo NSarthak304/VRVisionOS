@@ -106,6 +106,8 @@ class XrSettings(context: Context) {
     var pinchRing by Bool(true)
     /** A pinch held for a second where no window is brings Home. */
     var pinchHome by Bool(true)
+    /** Windows not in use show only their bar and close button, as on visionOS. */
+    var compactBars by Bool(true)
     var poke by Bool(false)
     var handChoice by Number(0, 0..2)
     var smoothing by Number(1, 0..2)

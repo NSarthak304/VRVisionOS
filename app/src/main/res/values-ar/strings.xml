@@ -149,6 +149,7 @@
     <string name="torch_missing">لا يوجد كشاف لهذه الكاميرا في هذا الهاتف.</string>
     <string name="camera_covered">الكاميرا مغطاة. افتح أو انزع الغطاء الأمامي للنظارة حتى تُرى اليدان. النظر والنقر ما زالا يعملان.</string>
     <string name="camera_dark">الإضاءة ضعيفة لرؤية يديك. شغّل الكشاف من مركز التحكم أو زد الإضاءة.</string>
+    <string name="compact_bars">أشرطة نوافذ بسيطة</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

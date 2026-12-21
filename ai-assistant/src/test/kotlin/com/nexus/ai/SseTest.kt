@@ -53,7 +53,7 @@ class SseTest {
 
     @Test fun providersAndSpokenModels() {
         assertEquals(AiProvider.CLAUDE, AiProvider.of("claude"))
-        assertEquals(AiProvider.CUSTOM, AiProvider.of("nope"))
+        assertEquals(AiProvider.GEMINI, AiProvider.of("custom"))
         assertEquals("claude-sonnet-5-5", AiProvider.CLAUDE.nextModel("claude-opus-5-5"))
         assertEquals("claude-opus-5-5", AiProvider.CLAUDE.nextModel("claude-fable-5-2"))
         assertEquals("Sonnet 5.5", AiProvider.modelLabel("claude-sonnet-5-5"))

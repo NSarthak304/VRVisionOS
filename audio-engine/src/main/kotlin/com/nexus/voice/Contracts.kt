@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 /** Matches the Nexus orb states. */
 enum class VoiceState { IDLE, LISTENING, PROCESSING, SPEAKING, INTERRUPTED, ERROR, OFFLINE }
 
-enum class Language(val tag: String, val code: String) { ENGLISH("en-US", "en"), ARABIC("ar-EG", "ar") }
+enum class Language(val tag: String, val code: String) { ENGLISH("en-US", "en"), HINDI("hi-IN", "hi") }
 
 enum class ErrorKind {
     AUTH, PERMISSION, QUOTA, RATE_LIMIT, CONCURRENCY, SERVER, NETWORK,

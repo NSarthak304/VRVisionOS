@@ -34,7 +34,7 @@ object Crashes {
 
     private fun report(context: Context, error: Throwable): String {
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        return "Nexus Vision OS $version\n" +
+        return "Arise VR $version\n" +
             "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}\n" +
             "Time ${java.time.Instant.now()}\n\n" + CrashText.of(error)
     }

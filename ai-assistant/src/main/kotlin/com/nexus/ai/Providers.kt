@@ -3,9 +3,8 @@ package com.nexus.ai
 /** The AI services the app can talk to. Each one keeps its own key and model. */
 enum class AiProvider(val id: String, val label: String, val models: List<String>) {
     GEMINI("gemini", "Gemini", listOf("gemini-3.8-flash", "gemini-4-argon", "gemini-3.5-flash-lite")),
-    CLAUDE("claude", "Claude", listOf("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2")),
-    /** Any OpenAI-compatible endpoint the user types in. */
-    CUSTOM("custom", "Custom", emptyList());
+    /** Text only, and only in the Work space; Gemini answers everywhere else and does all speech. */
+    CLAUDE("claude", "Claude", listOf("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"));
 
     val defaultModel get() = models.firstOrNull().orEmpty()
 
@@ -19,7 +18,7 @@ enum class AiProvider(val id: String, val label: String, val models: List<String
     companion object {
         const val GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai"
 
-        fun of(id: String) = entries.firstOrNull { it.id == id } ?: CUSTOM
+        fun of(id: String) = entries.firstOrNull { it.id == id } ?: GEMINI
 
         /** Short spoken or shown name for a model id, for example "Sonnet 5.5" or "Gemini 3.8 Flash". */
         fun modelLabel(model: String): String {

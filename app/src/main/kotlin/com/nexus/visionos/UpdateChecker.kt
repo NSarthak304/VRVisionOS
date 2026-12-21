@@ -28,7 +28,7 @@ object UpdateChecker {
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "NexusVisionOS-updater")
+            setRequestProperty("User-Agent", "AriseVR-updater")
         }
         try {
             if (connection.responseCode != 200) return null

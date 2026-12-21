@@ -325,6 +325,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         camera = CameraFeed(this, hands)
         cameraFov = camera.verticalFov()
         voice = VoiceStack(this, lifecycleScope) { feature, e -> voiceNotice = "$feature → Android: ${e.message}" }
+        voice.llm.inWork = { settings.space == Space.WORK.ordinal }
         voice.interceptor = ::onSpeech
 
         gl = GLSurfaceView(this)
@@ -1121,12 +1122,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     /** Every service and model this phone can use right now, in Settings order. */
     private fun aiChoices(): List<Pair<AiProvider, String>> = AiProvider.entries.flatMap { p ->
-        when {
-            p == AiProvider.CUSTOM -> if (voice.settings.llmBaseUrl.isNotBlank() && voice.settings.llmModel.isNotBlank())
-                listOf(p to voice.settings.llmModel) else emptyList()
-            voice.secrets.has(SecretStore.keyFor(p)) -> p.models.map { p to it }
-            else -> emptyList()
-        }
+        if (voice.secrets.has(SecretStore.keyFor(p))) p.models.map { p to it } else emptyList()
     }
 
     override fun nextAi() {
@@ -1140,8 +1136,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private fun useAi(provider: AiProvider, model: String) {
         voice.settings.aiProvider = provider.id
         voice.settings.setModel(provider, model)
-        if (provider != AiProvider.CUSTOM && !voice.secrets.has(SecretStore.keyFor(provider))) {
+        if (!voice.secrets.has(SecretStore.keyFor(provider))) {
             say(getString(R.string.ai_no_key, provider.label), 6000)
+        } else if (provider == AiProvider.CLAUDE && !voice.llm.textOnly) {
+            say(getString(R.string.ai_claude_work_only, AiProvider.modelLabel(model)), 6000)
         } else {
             say(getString(R.string.ai_switched, voice.llm.label))
         }
@@ -1196,7 +1194,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     private fun aiReady(): Boolean {
         if (voice.llm.configured) return true
-        say(getString(R.string.ai_no_key, voice.settings.provider.label), 6000)
+        say(getString(R.string.ai_no_key, voice.llm.providerFor().label), 6000)
         return false
     }
 
@@ -1485,7 +1483,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         )
         for ((badge, _, _) in badges) badge.alpha = if (stereo) 0f else 1f
         listeningBadge.alpha = if (stereo) 0f else 1f
-        val title = if (intro < 0.85f) listOf(SceneMessage("Nexus Vision", 0x00000000, 0.12f)) else emptyList()
+        val title = if (intro < 0.85f) listOf(SceneMessage("Arise VR", 0x00000000, 0.12f)) else emptyList()
         if (!stereo) return title
         val size = settings.messageSize
         val heard = if (listeningBadge.visibility != View.VISIBLE) emptyList() else listOf(
@@ -2414,6 +2412,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     /** Closes what is open and brings back the windows saved in [space], or a starting set. */
     override fun openSpace(space: Space) {
+        settings.space = space.ordinal
         val look = look()
         // The assistant stays, so it can finish its reply.
         for (window in windows.windows.filter { it.app != AppType.ASSISTANT }) {
@@ -2526,7 +2525,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     /** Speaks an AI answer, pausing voice control so it does not hear itself. */
     private fun speakAnswer(text: String) {
-        if (!settings.speakAi || text.isBlank()) return
+        // Claude answers are text only.
+        if (!settings.speakAi || text.isBlank() || voice.llm.textOnly) return
         speaking?.cancel()
         speaking = lifecycleScope.launch {
             val resume = voiceControl?.active == true
@@ -2637,7 +2637,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voice.engine.cancel()
         val control = VoiceControl(
             lifecycleScope, offlineStt,
-            { when (settings.voiceLanguage) { 1 -> Language.ENGLISH; 2 -> Language.ARABIC; else -> null } },
+            { when (settings.voiceLanguage) { 1 -> Language.ENGLISH; 2 -> Language.HINDI; else -> null } },
             { words -> caption.hearing(words); showListening() },
             { sentence -> captionSentence(sentence); heard(sentence) },
             { reason ->
@@ -3459,7 +3459,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         private const val SURFACE_GAP_MS = 150L
         private const val QUIET_RESTART_MS = 5000L
         private const val AUTOSAVE_MS = 2000L
-        private val WAKE_WORDS = setOf("nexus", "نكسس", "نيكسس", "نكزس")
+        private val WAKE_WORDS = setOf("arise", "nexus", "अराइज़", "अराइज", "अराईज")
         private const val CINEMA_DIM = 0.7f
         private const val SETTLE_MS = 1500L
         private const val STILL_MS = 1500L

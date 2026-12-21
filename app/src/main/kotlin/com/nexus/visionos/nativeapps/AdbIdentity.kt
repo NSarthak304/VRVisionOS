@@ -46,7 +46,7 @@ internal class AdbIdentity private constructor(
 
     override fun getPrivateKey() = key
     override fun getCertificate() = cert
-    override fun getDeviceName() = "Nexus Vision OS"
+    override fun getDeviceName() = "Arise VR"
 
     companion object {
         private fun file(context: Context) = File(context.noBackupFilesDir, "adb-identity")

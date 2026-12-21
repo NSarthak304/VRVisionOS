@@ -14,6 +14,11 @@ import javax.crypto.spec.GCMParameterSpec
 class SecretStore(context: Context) {
     private val prefs = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)
 
+    init {
+        // Keys of removed services are deleted, not kept around unused.
+        prefs.edit().remove("elevenlabs_api_key").remove("llm_api_key").apply()
+    }
+
     private fun secretKey(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
@@ -48,15 +53,12 @@ class SecretStore(context: Context) {
     fun delete(name: String) = prefs.edit().remove(name).apply()
 
     companion object {
-        const val ELEVENLABS = "elevenlabs_api_key"
-        const val LLM = "llm_api_key"
         const val GEMINI = "gemini_api_key"
         const val CLAUDE = "claude_api_key"
 
         fun keyFor(provider: com.nexus.ai.AiProvider) = when (provider) {
             com.nexus.ai.AiProvider.GEMINI -> GEMINI
             com.nexus.ai.AiProvider.CLAUDE -> CLAUDE
-            com.nexus.ai.AiProvider.CUSTOM -> LLM
         }
         private const val ALIAS = "nexus_secrets_v1"
         private const val TRANSFORM = "AES/GCM/NoPadding"

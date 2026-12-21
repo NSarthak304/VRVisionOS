@@ -54,123 +54,83 @@ private class FakeStt(private val events: List<SttEvent> = emptyList(), private 
     }
 }
 
-private class FakeSockets(private val messages: List<String>) : SocketFactory {
-    var closed = false; var url = ""
-    val sent = mutableListOf<String>()
-    override suspend fun open(url: String, headers: Map<String, String>): SocketSession {
-        this.url = url
-        return object : SocketSession {
-            override val incoming = flow { delay(20); messages.forEach { emit(it) } }
-            override fun send(text: String): Boolean { sent += text; return true }
-            override fun close() { closed = true }
-        }
-    }
-}
-
 private val mic = object : AudioSource {
     override val sampleRate = 16000
     override fun frames() = flow { while (true) { emit(ShortArray(1600)); delay(5) } }
 }
-private val cfg = { ElevenLabsConfig(voiceId = "v1") }
+private val cfg = { GeminiVoiceConfig() }
 
 class VoiceCoreTest {
-    private fun api(http: HttpTransport, key: String? = "test-key") = ElevenLabsApi(http, cfg, { key })
-
     private fun kindOf(block: suspend () -> Unit): ErrorKind = runBlocking {
         try { block(); throw AssertionError("expected VoiceException") } catch (e: VoiceException) { e.kind }
     }
 
-    @Test fun mapsHttpErrors() {
-        fun k(s: Int, code: String) = ElevenLabsErrors.fromHttp(s, """{"detail":{"code":"$code","message":"m"}}""").kind
-        assertEquals(ErrorKind.QUOTA, k(402, "insufficient_credits"))
-        assertEquals(ErrorKind.QUOTA, ElevenLabsErrors.fromHttp(401, """{"detail":{"status":"quota_exceeded"}}""").kind)
-        assertEquals(ErrorKind.AUTH, k(401, "invalid_api_key"))
-        assertEquals(ErrorKind.CONCURRENCY, k(429, "concurrent_limit_exceeded"))
-        assertEquals(ErrorKind.RATE_LIMIT, k(429, "rate_limit_exceeded"))
-        assertEquals(ErrorKind.SERVER, ElevenLabsErrors.fromHttp(503, "<html>").kind)
-        assertEquals(ErrorKind.BAD_REQUEST, ElevenLabsErrors.fromHttp(422, """{"detail":[]}""").kind)
+    @Test fun mapsGeminiErrors() {
+        fun k(s: Int, body: String) = GeminiErrors.fromHttp(s, body).kind
+        assertEquals(ErrorKind.AUTH, k(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT"}}"""))
+        assertEquals(ErrorKind.BAD_REQUEST, k(400, """{"error":{"message":"bad audio"}}"""))
+        assertEquals(ErrorKind.QUOTA, k(429, """{"error":{"message":"You exceeded your current quota","status":"RESOURCE_EXHAUSTED"}}"""))
+        assertEquals(ErrorKind.RATE_LIMIT, k(429, "{}"))
+        assertEquals(ErrorKind.PERMISSION, k(403, "{}"))
+        assertEquals(ErrorKind.SERVER, k(503, "<html>"))
     }
 
-    @Test fun missingKeyAndNetworkFailures() {
-        assertEquals(ErrorKind.AUTH, kindOf { api(FakeHttp(), null).quota() })
-        assertEquals(ErrorKind.NETWORK, kindOf { api(FakeHttp(failure = IOException())).quota() })
+    private fun wavBase64(rate: Int, vararg samples: Short) =
+        java.util.Base64.getEncoder().encodeToString(Wav.encode(listOf(samples), rate))
+
+    @Test fun wavRoundTripsAndRawPcmPassesThrough() {
+        val pcm = Wav.decode(Wav.encode(listOf(shortArrayOf(0x0201, -2)), 22050))
+        assertEquals(22050, pcm.sampleRate)
+        assertEquals(listOf<Byte>(1, 2, -2, -1), pcm.samples.toList())
+        assertEquals(24000, Wav.decode(byteArrayOf(5, 6)).sampleRate)
     }
 
-    @Test fun readsQuotaAndPagedVoices() = runBlocking {
-        val q = api(FakeHttp(body = """{"tier":"free","character_count":900,"character_limit":1000,"next_character_count_reset_unix":null}""")).quota()
-        assertEquals(100L, q.remaining); assertNull(q.resetUnix)
-        val http = FakeHttp(gets = mutableListOf(
-            """{"voices":[{"voice_id":"a","name":"A"}],"has_more":true,"next_page_token":"p2"}""",
-            """{"voices":[{"voice_id":"b","name":"B"}],"has_more":false,"next_page_token":null}"""))
-        assertEquals(listOf("a", "b"), api(http).voices().map { it.id })
-        assertTrue(http.url.endsWith("next_page_token=p2"))
-    }
-
-    @Test fun listsOnlyTtsModels() = runBlocking {
-        val http = FakeHttp(body = """[{"model_id":"x","name":"X","can_do_text_to_speech":true},{"model_id":"y","can_do_text_to_speech":false}]""")
-        assertEquals(listOf("x"), api(http).ttsModels().map { it.id })
-    }
-
-    @Test fun ttsKeepsSamplesAligned() = runBlocking {
-        val http = FakeHttp(chunks = listOf(byteArrayOf(1, 2, 3), byteArrayOf(4, 5), byteArrayOf(6)))
+    @Test fun ttsPlaysGeminiAudio() = runBlocking {
+        val http = FakeHttp(chunks = listOf(
+            """{"steps":[{"type":"model_output","content":[{"type":"audio","data":"${wavBase64(24000, 0x0201, 0x0403)}"}]}]}""".toByteArray()))
         val sink = FakeSink(); val usage = UsageMeter()
-        ElevenLabsTts(http, api(http), cfg, sink, usage).speak("مرحبا", Language.ARABIC) {}
-        assertEquals(listOf<Byte>(1, 2, 3, 4, 5, 6), sink.written)
-        assertTrue(sink.drained); assertEquals(0, sink.stops); assertEquals(5L, usage.ttsCharacters)
-        assertTrue(http.url.endsWith("/v1/text-to-speech/v1/stream?output_format=pcm_24000"))
-        assertTrue(http.json.contains("\"language_code\":\"ar\""))
+        GeminiTts(http, cfg, { "k" }, sink, usage).speak("नमस्ते", Language.HINDI) {}
+        assertEquals(listOf<Byte>(1, 2, 3, 4), sink.written)
+        assertTrue(sink.drained); assertEquals(6L, usage.ttsCharacters)
+        assertTrue(http.url.endsWith("/v1beta/interactions"))
+        assertTrue(http.json.contains("\"voice\":\"Kore\"") && http.json.contains("gemini-3.8-flash-tts"))
     }
 
-    @Test fun ttsOmitsLanguageForMultilingualAndReportsQuota() {
-        val http = FakeHttp(status = 402, body = """{"detail":{"code":"insufficient_credits"}}""")
-        val tts = ElevenLabsTts(http, api(http), { cfg().copy(ttsModel = "eleven_multilingual_v2") }, FakeSink(), UsageMeter())
-        assertEquals(ErrorKind.QUOTA, kindOf { tts.speak("hi", Language.ENGLISH) {} })
-        assertFalse(http.json.contains("language_code"))
+    @Test fun ttsReadsOlderReplyShapeAndReportsErrors() = runBlocking {
+        val raw = java.util.Base64.getEncoder().encodeToString(byteArrayOf(7, 8))
+        val http = FakeHttp(chunks = listOf("""{"candidates":[{"content":{"parts":[{"inlineData":{"data":"$raw"}}]}}]}""".toByteArray()))
+        val sink = FakeSink()
+        GeminiTts(http, cfg, { "k" }, sink, UsageMeter()).speak("hi", null) {}
+        assertEquals(listOf<Byte>(7, 8), sink.written)
+        assertEquals(ErrorKind.AUTH, kindOf { GeminiTts(FakeHttp(), cfg, { null }, FakeSink(), UsageMeter()).speak("hi", null) {} })
+        assertEquals(ErrorKind.NETWORK, kindOf { GeminiTts(FakeHttp(failure = IOException()), cfg, { "k" }, FakeSink(), UsageMeter()).speak("hi", null) {} })
     }
 
-    @Test fun scribeUrlAndChunk() {
-        val url = ScribeProtocol.url(cfg(), Language.ARABIC)
-        assertTrue(url.startsWith("wss://api.elevenlabs.io/v1/speech-to-text/realtime?"))
-        assertTrue(url.contains("model_id=scribe_v2_realtime") && url.contains("language_code=ar"))
-        assertFalse(ScribeProtocol.url(cfg(), null).contains("language_code"))
-        val chunk = ScribeProtocol.audioChunk(shortArrayOf(0x0201), 16000)
-        assertTrue(chunk.contains("\"audio_base_64\":\"AQI=\"") && chunk.contains("\"sample_rate\":16000"))
+    private fun speechMic(quietFrames: Int, loudFrames: Int) = object : AudioSource {
+        override val sampleRate = 16000
+        override fun frames() = flow {
+            repeat(quietFrames) { emit(tone(20)) }
+            repeat(loudFrames) { emit(tone(8000)) }
+            while (true) emit(tone(20))
+        }
     }
 
-    @Test fun scribeStreamsUntilFinalAndCloses() = runBlocking {
-        val sockets = FakeSockets(listOf(
-            """{"message_type":"session_started"}""", """{"message_type":"partial_transcript","text":"he"}""",
-            """{"message_type":"committed_transcript","text":""}""",
-            """{"message_type":"committed_transcript","text":"hello"}""", """{"message_type":"auth_error"}"""))
+    @Test fun sttSendsOneRecordingAfterSpeechEnds() = runBlocking {
+        val http = FakeHttp(chunks = listOf("""{"candidates":[{"content":{"parts":[{"text":" नोट्स खोलो "}]}}]}""".toByteArray()))
         val usage = UsageMeter()
-        val events = withTimeout(3000) { ScribeStt(sockets, api(FakeHttp()), cfg, mic, usage).listen(null).toList() }
-        assertEquals(listOf(SttEvent.Partial("he"), SttEvent.Final("hello")), events)
-        assertTrue(sockets.closed); assertTrue(sockets.sent.isNotEmpty()); assertTrue(usage.sttMillis > 0)
+        val events = withTimeout(3000) { GeminiStt(http, cfg, { "k" }, speechMic(10, 40), usage).listen(Language.HINDI).toList() }
+        assertEquals(listOf(SttEvent.Final("नोट्स खोलो")), events)
+        assertTrue(http.url.endsWith("/v1beta/models/gemini-3.8-flash:generateContent"))
+        assertTrue(http.json.contains("audio/wav") && http.json.contains("Hindi"))
+        assertTrue(usage.sttMillis > 0)
     }
 
-    @Test fun scribeQuotaAndEarlyClose() {
-        fun run(vararg m: String): ErrorKind {
-            val s = FakeSockets(m.toList())
-            val kind = kindOf { withTimeout(3000) { ScribeStt(s, api(FakeHttp()), cfg, mic, UsageMeter()).listen(null).toList() } }
-            assertTrue(s.closed)
-            return kind
-        }
-        assertEquals(ErrorKind.QUOTA, run("""{"message_type":"quota_exceeded","error":"x"}"""))
-        assertEquals(ErrorKind.NETWORK, run())
-    }
-
-    @Test fun scribeSilenceTimesOutAndCloses() {
-        var closed = false
-        val silent = object : SocketFactory {
-            override suspend fun open(url: String, headers: Map<String, String>) = object : SocketSession {
-                override val incoming = flow<String> { awaitCancellation() }
-                override fun send(text: String) = true
-                override fun close() { closed = true }
-            }
-        }
-        val stt = ScribeStt(silent, api(FakeHttp()), cfg, mic, UsageMeter(), idleTimeoutMs = 100)
+    @Test fun sttSilenceUploadsNothing() {
+        val http = FakeHttp()
+        val stt = GeminiStt(http, cfg, { "k" }, speechMic(1_000_000, 0), UsageMeter(), idleTimeoutMs = 500)
         assertEquals(ErrorKind.NO_SPEECH, kindOf { withTimeout(3000) { stt.listen(null).toList() } })
-        assertTrue(closed)
+        assertEquals("", http.url)
+        assertEquals(ErrorKind.AUTH, kindOf { GeminiStt(http, cfg, { "" }, speechMic(0, 40), UsageMeter()).listen(null).toList() })
     }
 
     private fun tone(amplitude: Int) = ShortArray(320) { (if (it % 2 == 0) amplitude else -amplitude).toShort() }
@@ -227,12 +187,12 @@ class VoiceCoreTest {
         assertEquals(ErrorKind.NETWORK, kindOf { FallbackStt(primary, FakeStt(), CloudHealth(), { true }).listen(null).toList() })
     }
 
-    @Test fun chunksEnglishArabicAndDecimals() {
+    @Test fun chunksEnglishHindiAndDecimals() {
         val c = SentenceChunker()
         assertEquals(emptyList<String>(), c.push("The value is 3."))
-        assertEquals(listOf("The value is 3.14 today."), c.push("14 today. إزيك"))
-        assertEquals(listOf("إزيك عامل إيه النهارده؟"), c.push(" عامل إيه النهارده؟ تمام"))
-        assertEquals("تمام", c.flush()); assertNull(c.flush())
+        assertEquals(listOf("The value is 3.14 today."), c.push("14 today. आज मौसम"))
+        assertEquals(listOf("आज मौसम बहुत अच्छा है।"), c.push(" बहुत अच्छा है। ठीक"))
+        assertEquals("ठीक", c.flush()); assertNull(c.flush())
         val long = SentenceChunker(maxChars = 30).push("word ".repeat(20))
         assertTrue(long.isNotEmpty() && long.all { it.length <= 30 })
     }
@@ -303,7 +263,7 @@ class VoiceCoreTest {
     }
 
     @Test fun conversationEndsOnGoodbyeOrSilenceWithoutError() = runBlocking {
-        for (ending in listOf<Array<Any>>(arrayOf("hi", "Goodbye!"), arrayOf("hi", "خلاص"), arrayOf("hi"))) {
+        for (ending in listOf<Array<Any>>(arrayOf("hi", "Goodbye!"), arrayOf("hi", "बस करो"), arrayOf("hi"))) {
             val asked = mutableListOf<String>()
             val engine = VoiceEngine(this, scripted(*ending), FakeTts(), null) { asked += it; flowOf("Sure thing, here it is.") }
             withTimeout(3000) { engine.start(null, continuous = true).join() }
@@ -323,8 +283,8 @@ class VoiceCoreTest {
     }
 
     @Test fun endPhrasesAreWholeSentencesOnly() {
-        assertTrue(isEndPhrase(" Stop. ")); assertTrue(isEndPhrase("That's all")); assertTrue(isEndPhrase("مع السلامة"))
-        assertFalse(isEndPhrase("stop the video")); assertFalse(isEndPhrase("خلاص افتح الملاحظات"))
+        assertTrue(isEndPhrase(" Stop. ")); assertTrue(isEndPhrase("That's all")); assertTrue(isEndPhrase("अलविदा"))
+        assertFalse(isEndPhrase("stop the video")); assertFalse(isEndPhrase("बस नोट्स खोलो"))
     }
 
     @Test fun bargeInIgnoresTheReplyItHearsAtTheStartButNotALouderVoice() {

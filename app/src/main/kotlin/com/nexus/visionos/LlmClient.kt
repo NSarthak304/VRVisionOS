@@ -23,40 +23,55 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 
 /**
- * The AI model is configured separately from the voice provider. With no model configured
- * this is a clearly labelled echo test, never a fake AI answer.
+ * Answers come from the provider chosen in Settings, with one rule: Claude answers in text only,
+ * and only in the Work space. Spoken conversations, and everything outside Work, use Gemini.
+ * With no key saved, the reply says how to set one up; it never pretends to be an AI answer.
  */
 class LlmClient(
     private val client: OkHttpClient,
     private val settings: Settings,
     private val secrets: SecretStore,
-    private val echoPrefix: () -> String
+    private val notSetUp: () -> String
 ) {
-    val configured get() = when (val p = settings.provider) {
-        AiProvider.CUSTOM -> settings.llmBaseUrl.isNotBlank() && settings.llmModel.isNotBlank()
-        else -> settings.modelFor(p).isNotBlank() && secrets.has(SecretStore.keyFor(p))
+    /** Whether the Work space is the one in use. The phone screens have no spaces and count as Work. */
+    var inWork: () -> Boolean = { true }
+
+    /** The provider that answers a text request ([spoken] false) or a spoken one. */
+    fun providerFor(spoken: Boolean = false): AiProvider {
+        val chosen = settings.provider
+        return if (chosen == AiProvider.CLAUDE && (spoken || !inWork())) AiProvider.GEMINI else chosen
     }
 
+    fun ready(spoken: Boolean = false) = providerFor(spoken).let {
+        settings.modelFor(it).isNotBlank() && secrets.has(SecretStore.keyFor(it))
+    }
+
+    /** Text answers can be set up. */
+    val configured get() = ready(false)
+
+    /** True when text answers come from Claude, which are shown and never spoken. */
+    val textOnly get() = providerFor(false) == AiProvider.CLAUDE
+
     /** "Claude · Sonnet 5.5", for the Control Center and spoken confirmations. */
-    val label get() = settings.provider.let { "${it.label} · ${AiProvider.modelLabel(settings.modelFor(it))}" }
+    val label get() = providerFor(false).let { "${it.label} · ${AiProvider.modelLabel(settings.modelFor(it))}" }
 
     private val memory = ConversationMemory()
 
     /** Like [reply], but the model also sees the last few turns, including cut-off answers. */
     fun converse(userText: String): Flow<String> {
-        if (!configured) return reply(userText)
+        if (!ready(spoken = true)) return reply(userText, spoken = true)
         val answer = StringBuilder()
-        return reply(userText, history = memory.history())
+        return reply(userText, history = memory.history(), spoken = true)
             .onEach { answer.append(it) }
             .onCompletion { memory.add(userText, answer.toString()) }
     }
 
     fun reply(
         userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList(),
-        jpegBase64: String? = null
+        jpegBase64: String? = null, spoken: Boolean = false
     ): Flow<String> {
-        if (!configured) return flow { emit("${echoPrefix()} $userText") }
-        val provider = settings.provider
+        if (!ready(spoken)) return flow { emit(notSetUp()) }
+        val provider = providerFor(spoken)
         val model = settings.modelFor(provider)
         val key = secrets.get(SecretStore.keyFor(provider))
         return channelFlow {
@@ -68,8 +83,7 @@ class LlmClient(
                     .apply { if (AnthropicProtocol.usesFallback(model)) header("anthropic-beta", AnthropicProtocol.FALLBACK_BETA) }
                     .build()
             } else {
-                val base = if (provider == AiProvider.GEMINI) AiProvider.GEMINI_BASE else settings.llmBaseUrl
-                Request.Builder().url(OpenAiProtocol.endpoint(base))
+                Request.Builder().url(OpenAiProtocol.endpoint(AiProvider.GEMINI_BASE))
                     .post(OpenAiProtocol.request(model, userText, system, history, jpegBase64).toRequestBody(JSON))
                     .apply { key?.let { header("Authorization", "Bearer $it") } }
                     .build()

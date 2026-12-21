@@ -262,7 +262,7 @@ private fun saveDrawing(context: Context, picture: Bitmap): Boolean {
     var uri: Uri? = null
     return try {
         val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, "Nexus-drawing-${System.currentTimeMillis()}.png")
+            put(MediaStore.MediaColumns.DISPLAY_NAME, "Arise-drawing-${System.currentTimeMillis()}.png")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/NexusVision")
         }

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="native_keyboard_may_show">This phone\'s Android would not let Nexus hide its keyboard for app windows. If it appears, close it with Back and type with the Nexus keyboard.</string>
+    <string name="native_keyboard_may_show">This phone\'s Android would not let Arise hide its keyboard for app windows. If it appears, close it with Back and type with the Arise keyboard.</string>
     <string name="window_is_locked">This window is locked. Say “unlock window” or use Control Center.</string>
     <string name="window_locked">%1$s is locked in place</string>
     <string name="window_unlocked">%1$s can be moved again</string>
     <string name="lock_window">Lock window</string>
     <string name="unlock_window">Unlock window</string>
     <string name="tutorial_hold_target">Hold me</string>
-    <string name="safe_start">Nexus did not finish starting last time, so walk mode, graphics-chip hand tracking and automatic voice are off. You can turn them on again in Settings.</string>
+    <string name="safe_start">Arise did not finish starting last time, so walk mode, graphics-chip hand tracking and automatic voice are off. You can turn them on again in Settings.</string>
     <string name="safe_start_bare">Starting failed more than once, so your windows were left closed this time. They are kept and come back at the next start.</string>
     <string name="tip_prefix">Tip: %1$s</string>
     <string name="tip_voice">say “what can I say” to see every command.</string>
     <string name="tip_browser">say “find” and a word to search inside a page, or use the buttons above it.</string>
-    <string name="tip_android">tap a text box, then type with the Nexus keyboard. The phone’s keyboard stays hidden.</string>
+    <string name="tip_android">tap a text box, then type with the Arise keyboard. The phone’s keyboard stays hidden.</string>
     <string-array name="input_button_names"><item>Mouse right button</item><item>Mouse wheel button</item><item>Controller B</item><item>Controller X</item><item>Controller Y</item><item>Controller Start</item><item>Controller Select</item><item>Controller L1</item></string-array>
     <string name="dials_captions">Listening captions</string>
-    <string name="dials_captions_note">The words Nexus hears are shown in a corner of each lens. A dot stays on screen whenever the microphone is in use.</string>
+    <string name="dials_captions_note">The words Arise hears are shown in a corner of each lens. A dot stays on screen whenever the microphone is in use.</string>
     <string name="dial_caption_show">Show heard words</string>
     <string name="dial_caption_spot">Caption corner</string>
     <string-array name="caption_spots"><item>Bottom left</item><item>Bottom middle</item><item>Bottom right</item><item>Top left</item></string-array>
@@ -101,7 +101,7 @@
     <string name="home_tip_off">Turn tips off</string>
     <string-array name="home_tips"><item>Hold an open hand still, back towards you, to bring Home up.</item><item>Say “lock window” to keep a window from being moved by mistake.</item><item>Screen fit changes the distance between the two headset pictures.</item><item>Make a shortcut that opens several apps with one sentence.</item><item>A closed app window does not delete anything inside that app.</item><item>If the phone gets hot, close windows and take it out of the viewer.</item></string-array>
     <string name="app_details">%1$s\nPackage: %2$s\nVersion: %3$s</string>
-    <string name="app_open_nexus">Open in Nexus</string>
+    <string name="app_open_nexus">Open in Arise</string>
     <string name="app_android_info">App info</string>
     <string name="apps_hold_for_details">Touch and hold an app for its details.</string>
     <string name="install_done_title">Installed</string>
@@ -113,7 +113,7 @@
     <string name="native_trouble_title">Troubleshooting</string>
     <string name="native_guide_developer">Android’s guide to Developer options</string>
     <string-array name="native_trouble_questions"><item>Pairing fails</item><item>It will not connect</item><item>An app window stays black</item><item>Taps do nothing</item><item>The phone keyboard still appears</item></string-array>
-    <string-array name="native_trouble_answers"><item>Use the code while Android’s pairing box is still open, because the code changes each time it is opened. Check that Wi-Fi is on, then start pairing again.</item><item>Turn Wireless debugging on (it turns off after a restart and on some phones when Wi-Fi changes), then press Connect. If it still fails, delete the pairing here and pair again.</item><item>Some apps refuse to run on a second screen or protect their picture. Close the window and use that app on the phone.</item><item>Some phones need an extra developer setting for taps from another screen. Nexus never taps Settings, permission or install screens.</item><item>Nexus asks Android to keep the keyboard off app windows and warns you when Android refuses. If you saw that warning, this phone does not allow it: use the Nexus keyboard and press Back on the phone keyboard if it appears.</item></string-array>
+    <string-array name="native_trouble_answers"><item>Use the code while Android’s pairing box is still open, because the code changes each time it is opened. Check that Wi-Fi is on, then start pairing again.</item><item>Turn Wireless debugging on (it turns off after a restart and on some phones when Wi-Fi changes), then press Connect. If it still fails, delete the pairing here and pair again.</item><item>Some apps refuse to run on a second screen or protect their picture. Close the window and use that app on the phone.</item><item>Some phones need an extra developer setting for taps from another screen. Arise never taps Settings, permission or install screens.</item><item>Arise asks Android to keep the keyboard off app windows and warns you when Android refuses. If you saw that warning, this phone does not allow it: use the Arise keyboard and press Back on the phone keyboard if it appears.</item></string-array>
     <string name="missing_camera">camera</string>
     <string name="missing_hands">hand tracking</string>
     <string name="missing_motion">motion sensor</string>

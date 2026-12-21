@@ -25,7 +25,7 @@ class DeviceReport {
 
     /** [header] lines describe the phone and the app. */
     @Synchronized fun text(header: List<String>): String = buildString {
-        appendLine("Nexus Vision OS device test")
+        appendLine("Arise VR device test")
         header.forEach { appendLine(it) }
         for ((check, result) in results) {
             append(result.outcome.name.padEnd(8)).append(check.name)

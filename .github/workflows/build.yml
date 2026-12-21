@@ -70,14 +70,14 @@ jobs:
         run: |
           mkdir dist
           if [ -n "${NEXUS_KEYSTORE_FILE:-}" ]; then
-            apk="dist/NexusVisionOS-0.1.${GITHUB_RUN_NUMBER}.apk"
+            apk="dist/AriseVR-0.1.${GITHUB_RUN_NUMBER}.apk"
             cp app/build/outputs/apk/release/app-release.apk "$apk"
-            cp app/build/outputs/bundle/release/app-release.aab "dist/NexusVisionOS-0.1.${GITHUB_RUN_NUMBER}.aab"
+            cp app/build/outputs/bundle/release/app-release.aab "dist/AriseVR-0.1.${GITHUB_RUN_NUMBER}.aab"
             echo "Signed with the fixed key. It installs over an earlier build made with the same key." > dist/SIGNING.txt
           else
-            apk="dist/NexusVisionOS-0.1.${GITHUB_RUN_NUMBER}-dev.apk"
+            apk="dist/AriseVR-0.1.${GITHUB_RUN_NUMBER}-dev.apk"
             cp app/build/outputs/apk/debug/app-debug.apk "$apk"
-            cp app/build/outputs/bundle/debug/app-debug.aab "dist/NexusVisionOS-0.1.${GITHUB_RUN_NUMBER}-dev.aab"
+            cp app/build/outputs/bundle/debug/app-debug.aab "dist/AriseVR-0.1.${GITHUB_RUN_NUMBER}-dev.aab"
             echo "Debug-signed with a one-time key. Uninstall the earlier build first; this deletes app data." > dist/SIGNING.txt
           fi
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
@@ -144,7 +144,7 @@ jobs:
         run: |
           gh release create "v0.1.${GITHUB_RUN_NUMBER}-dev" dist/*.apk dist/*.aab \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Nexus Vision OS 0.1.${GITHUB_RUN_NUMBER} (development build)" \
+            --title "Arise VR 0.1.${GITHUB_RUN_NUMBER} (development build)" \
             --notes "Development build. $(cat dist/SIGNING.txt) Emulator smoke test: ${{ needs.smoke.result }}. Not yet validated on a physical device."
 
   organize-release-assets:

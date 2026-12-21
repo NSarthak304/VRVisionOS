@@ -2,8 +2,6 @@ package com.nexus.visionos
 
 import com.nexus.voice.*
 import kotlinx.coroutines.*
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.flow.receiveAsFlow
 import okhttp3.*
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
@@ -62,42 +60,5 @@ class OkHttpTransport(private val client: OkHttpClient) : HttpTransport {
             onChunk(buffer, n)
         }
         HttpReply(response.code, "")
-    }
-}
-
-class OkHttpSockets(private val client: OkHttpClient) : SocketFactory {
-    override suspend fun open(url: String, headers: Map<String, String>): SocketSession {
-        val messages = Channel<String>(Channel.UNLIMITED)
-        val opened = CompletableDeferred<Unit>()
-        val socket = client.newWebSocket(
-            request(url.replaceFirst("wss://", "https://"), headers).build(),
-            object : WebSocketListener() {
-                override fun onOpen(webSocket: WebSocket, response: Response) { opened.complete(Unit) }
-                override fun onMessage(webSocket: WebSocket, text: String) { messages.trySend(text) }
-                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                    webSocket.close(1000, null)
-                    messages.close()
-                }
-                override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    val error: Throwable = if (response != null && response.code != 101) {
-                        ElevenLabsErrors.fromHttp(response.code, runCatching { response.body?.string() }.getOrNull().orEmpty())
-                    } else IOException("WebSocket failure", t)
-                    opened.completeExceptionally(error)
-                    messages.close(error)
-                }
-            })
-        try {
-            withTimeoutOrNull(12_000) { opened.await(); true }
-                ?: throw VoiceException(ErrorKind.NETWORK, "Timed out connecting to Scribe")
-        } catch (e: Throwable) {
-            socket.cancel()
-            throw e
-        }
-        return object : SocketSession {
-            override val incoming = messages.receiveAsFlow()
-            // Refuses to queue unbounded audio on a stalled connection.
-            override fun send(text: String) = socket.queueSize() < 1_000_000 && socket.send(text)
-            override fun close() { if (!socket.close(1000, null)) socket.cancel() }
-        }
     }
 }

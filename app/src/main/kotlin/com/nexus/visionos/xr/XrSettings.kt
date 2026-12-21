@@ -147,9 +147,11 @@ class XrSettings(context: Context) {
     var voiceAutoStart by Bool(false)
     /** Refuse any recognizer that may send audio off the phone. */
     var voiceOfflineOnly by Bool(true)
-    /** 0 the phone's language, 1 English, 2 Arabic. */
+    /** 0 the phone's language, 1 English, 2 Hindi. */
     var voiceLanguage by Number(0, 0..2)
-    /** Only react to sentences that start with "Nexus". */
+    /** The space opened last, as a [com.nexus.xr.Space] ordinal; Claude answers only in Work. */
+    var space by Number(0, 0..2)
+    /** Only react to sentences that start with "Arise". */
     var wakeWord by Bool(false)
     /** Play in-app video and sound quietly while the microphone is listening. */
     var duckMedia by Bool(true)

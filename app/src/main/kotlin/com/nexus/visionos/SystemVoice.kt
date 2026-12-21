@@ -48,8 +48,8 @@ class SystemTts(context: Context) : TtsProvider {
         if (withTimeoutOrNull(5000) { ready.await() } != true) {
             throw VoiceException(ErrorKind.UNKNOWN, "No Android text-to-speech engine is available")
         }
-        val arabic = text.any { it in '؀'..'ۿ' }
-        val tag = if (arabic) Language.ARABIC.tag else language?.tag ?: Language.ENGLISH.tag
+        val hindi = text.any { it in '\u0900'..'\u097F' }
+        val tag = if (hindi) Language.HINDI.tag else language?.tag ?: Language.ENGLISH.tag
         if (engine.setLanguage(Locale.forLanguageTag(tag)) < TextToSpeech.LANG_AVAILABLE) {
             throw VoiceException(ErrorKind.NOT_FOUND, "No Android voice installed for $tag. Add it in the system text-to-speech settings.")
         }

@@ -280,8 +280,8 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
 
         private fun set(vararg values: String) = values.map { normalize(it) }.toSet()
 
-        private val FILLER = set("please", "the", "app", "nexus", "لو", "سمحت", "من", "فضلك", "تطبيق", "برنامج", "يا", "نكسس")
-        private val POLITE = set("please", "nexus", "لو", "سمحت", "من", "فضلك", "يا", "نكسس")
+        private val FILLER = set("please", "the", "app", "arise", "nexus", "لو", "سمحت", "من", "فضلك", "تطبيق", "برنامج", "يا", "نكسس")
+        private val POLITE = set("please", "arise", "nexus", "لو", "سمحت", "من", "فضلك", "يا", "نكسس")
         private val OPEN = set("open", "show", "start", "launch", "افتح", "شغل", "اعرض", "وريني")
         private val CLOSE = set("close", "hide", "اقفل", "قفل", "اغلق", "اخفي")
         private val CONFIRM = set("confirm", "yes confirm", "تأكيد", "أكد", "ايوه اكد", "نعم تأكيد")

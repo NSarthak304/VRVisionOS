@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=0:07111f,40:172554,75:4c1d95,100:0891b2&text=NEXUS%20VISION%20OS&fontColor=ffffff&fontSize=42&fontAlignY=42&desc=Spatial%20computing%20for%20Android&descAlignY=65&descSize=17&animation=fadeIn" width="100%" alt="Nexus Vision OS — spatial computing for Android">
+<img src="docs/brand/arise-vr-logo.png" width="120" alt="Arise VR logo">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=0:07111f,40:172554,75:4c1d95,100:0891b2&text=ARISE%20VR&fontColor=ffffff&fontSize=42&fontAlignY=42&desc=Spatial%20computing%20for%20Android&descAlignY=65&descSize=17&animation=fadeIn" width="100%" alt="Arise VR — spatial computing for Android">
 
 <p>
   <a href="https://github.com/NSarthak304/VRVisionOS/releases"><img src="https://img.shields.io/github/v/release/NSarthak304/VRVisionOS?style=for-the-badge&color=7c3aed&label=LATEST%20RELEASE" alt="Latest release"></a>
@@ -23,8 +25,8 @@ Float glass-like windows in your camera view or immersive virtual places. Reach 
 
 | File | Size |
 | --- | --- |
-| [NexusVisionOS-0.1.15.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.15-dev/NexusVisionOS-0.1.15.aab) | 21.3 MB |
-| [NexusVisionOS-0.1.15.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.15-dev/NexusVisionOS-0.1.15.apk) | 46.6 MB |
+| [AriseVisionOS-0.1.15.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.15-dev/AriseVisionOS-0.1.15.aab) | 21.3 MB |
+| [AriseVisionOS-0.1.15.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.15-dev/AriseVisionOS-0.1.15.apk) | 46.6 MB |
 
 The app checks this page for a newer release every time it opens.
 <!-- LATEST-RELEASE:END -->
@@ -38,9 +40,9 @@ The app checks this page for a newer release every time it opens.
 
 <div align="center"><sub>Real project screenshots from the Android 14 emulator. Select any image to view it at full size.</sub></div>
 
-## What is Nexus Vision OS?
+## What is Arise VR?
 
-Nexus is an experimental Android spatial-computing environment. It places resizable, movable app windows over a live camera view or a virtual environment, then gives you several ways to interact with them.
+Arise is an experimental Android spatial-computing environment. It places resizable, movable app windows over a live camera view or a virtual environment, then gives you several ways to interact with them.
 
 <table>
 <tr>
@@ -61,7 +63,7 @@ Use 100+ offline English and Arabic commands for windows, navigation, typing, me
 <td width="50%" valign="top">
 
 ### 🪟 Spatial windows
-Move, resize, scale, curve, minimize, restore, and arrange liquid-glass windows. Your workspace can return when you reopen Nexus.
+Move, resize, scale, curve, minimize, restore, and arrange liquid-glass windows. Your workspace can return when you reopen Arise.
 
 </td>
 <td width="50%" valign="top">
@@ -110,7 +112,7 @@ All of these are on by default and can be switched off in **Settings → Headset
 
 ```mermaid
 flowchart LR
-    A["Android phone<br/>Camera + sensors"] --> B["Nexus spatial engine"]
+    A["Android phone<br/>Camera + sensors"] --> B["Arise spatial engine"]
     B --> C["Floating windows"]
     C --> D["Built-in apps"]
     C --> E["Optional Android apps"]
@@ -130,7 +132,7 @@ flowchart LR
 | Android | Android 10 or newer |
 | CPU architecture | ARM64 |
 | Install | Download the APK from the [latest GitHub release](https://github.com/NSarthak304/VRVisionOS/releases/latest) |
-| Account | No Nexus account required |
+| Account | No Arise account required |
 | AI | Not required for core features; optional AI control needs a model you configure |
 
 ---
@@ -140,12 +142,12 @@ flowchart LR
   (built-in apps, saved web pages, installed Android apps) with search, favourites and recent apps shared with the
   phone screens. Control Center adds a list of places, immersion, microphone status, tracking controls, Home, Settings
   and an Exit that must be pressed twice.
-- **Phone apps by voice:** say “open YouTube” (or “افتح يوتيوب”) with voice control on. Nexus shows the matching
+- **Phone apps by voice:** say “open YouTube” (or “افتح يوتيوب”) with voice control on. Arise shows the matching
   installed apps, and you pinch or tap one to open it in a window. Voice and the AI model cannot press that button,
   because opening another app uses the helper's extra access. It needs Android 12 or newer and the Android apps setup.
 - **Your windows come back:** open windows are saved while you use them, including minimized ones and Android app
   windows, and return the next time unless you choose to start fresh. What is inside an Android app is saved by that app,
-  not by Nexus. The tutorial opens by itself only the first time.
+  not by Arise. The tutorial opens by itself only the first time.
 - **Phone app:** Home, Apps, Learn and Settings in English and Arabic. First-run setup keeps your
   place and can be repeated; only the safety and privacy page cannot be skipped. Apps has search,
   favourites and recently used apps, Learn has searchable help, and Settings has one search across
@@ -178,13 +180,13 @@ flowchart LR
 - **Voice:** over 100 offline English and Arabic commands for windows, pointing, typing, browser,
   media, view and system. `type …`, `search for …`, `go to …`, `click …`, `set timer for … minutes`,
   `add task …`. Pointing works by voice too: “click”, “double click”, “long click”, “scroll up”,
-  “scroll down”, “scroll left”, “scroll right”, “again”. These act on Nexus's own windows and window
+  “scroll down”, “scroll left”, “scroll right”, “again”. These act on Arise's own windows and window
   buttons, not inside Android app windows. The Voice app lists them all.
 - **AI control:** other sentences go, as text, to the AI model you configure. It can only reply
   with commands from the same list. Presses, Enter, closing everything, paste, cut, clear and
   risky button names (pay, send, delete and similar) need "confirm". Can be turned off.
-- **AI services:** choose Gemini, Claude or any OpenAI-compatible service in Settings, AI model. Each has
-  its own API key, encrypted on the phone with Android Keystore and sent only to that service. Pick a model
+- **AI services:** choose Gemini or Claude in Settings, AI model. Claude answers in text only, and only in the
+  Work space; Gemini answers everywhere else and does all speech. Each has its own API key, encrypted on the phone with Android Keystore and sent only to that service. Pick a model
   in Settings, tap the AI tile in Control Center to step through the models you have keys for, or say
   “switch to Claude Sonnet”, “use Gemini Flash”, “change the model to Haiku”.
 - **AI helpers:** say “what's this?” or “summarize this page”, or use Ask AI about window in Control Center, and a
@@ -204,8 +206,8 @@ flowchart LR
   look-to-select counts down. On/off settings are sliding switches. Steps that wait for “confirm”, and deleting a
   file, show a glass sheet with Confirm and Cancel over the window in use (saying “confirm” still works).
 - **Android apps (optional, experimental):** on Android 12 or newer, several installed apps can
-  be open at once in Nexus windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
-  phone's own Wireless debugging, paired once inside Nexus: no second app, computer or root. Not
+  be open at once in Arise windows (no set limit; the phone decides how many run well), each switchable between portrait and landscape. It uses the
+  phone's own Wireless debugging, paired once inside Arise: no second app, computer or root. Not
   every app will work. APK files can be installed through Android's own confirmation. See
   [setup (English and Arabic)](docs/NATIVE_APPS_SETUP.md), [questions](docs/NATIVE_APPS_FAQ.md),
   [security](docs/SECURITY.md) and [third-party licences](docs/THIRD_PARTY.md).
@@ -216,7 +218,7 @@ flowchart LR
 - **Files:** import copies into "My files"; open pictures, video, audio, PDF and text (editable);
   save a copy to Downloads. A chosen phone folder can be browsed read-only.
 - **Apps:** photos, photo and video capture (no sound), notes, tasks, calendar, calculator,
-  converter, paint, games, weather, clock, media player, keyboard (EN/AR), Nexus assistant.
+  converter, paint, games, weather, clock, media player, keyboard (EN/AR), Arise assistant.
 - **Spaces and voice shortcuts:** three saved sets of windows (work, study, cinema), and your own
   phrases that each run up to eight built-in commands. Risky steps still ask first.
 - **Reminders and calendar:** add events with a reminder, or say "remind me in 10 minutes to ...".
@@ -238,7 +240,7 @@ flowchart LR
   buttons, by dragging with a finger (two fingers resize, double tap finishes) or by voice ("wider
   gap", "screens closer", "bigger screens"). Messages and the listening and recording badges are
   drawn in both eyes.
-- **Voice engine:** ElevenLabs (optional, your own key) with Android speech as fallback.
+- **Voice engine:** Gemini speech recognition and speech (your own key), with Android speech as fallback.
   See [docs/VOICE.md](docs/VOICE.md).
 
 No account, API key or paid plan is needed. AI control of free-form requests needs an AI model.

@@ -16,7 +16,6 @@ import com.nexus.visionos.SettingsActivity
 import com.nexus.visionos.UpdateChecker
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
-import com.nexus.visionos.VoiceActivity
 import com.nexus.visionos.xr.BrowserData
 import com.nexus.visionos.xr.Dial
 import com.nexus.visionos.xr.dialGroups
@@ -208,7 +207,6 @@ private fun MainActivity.categories(): List<Category> {
             flag(R.string.set_haptics, null, { xr.haptics }) { xr.haptics = it }
         ), SOUND_KEYS),
         Category(R.string.set_voice, listOf(
-            link(R.string.set_voice_assistant, R.string.set_voice_assistant_note) { activity(VoiceActivity::class.java) },
             link(R.string.voice_settings, R.string.set_voice_keys_note) { activity(SettingsActivity::class.java) },
             flag(R.string.set_voice_start, null, { xr.voiceAutoStart }) { xr.voiceAutoStart = it },
             flag(R.string.set_voice_offline, R.string.set_voice_offline_note, { xr.voiceOfflineOnly }) { xr.voiceOfflineOnly = it },

@@ -642,8 +642,8 @@ class XrTest {
         assertEquals(1000.toShort(), stereo[1])
     }
 
-    @Test fun theStartingShortcutExamplesWorkInBothLanguages() {
-        for (language in listOf("values", "values-ar")) {
+    @Test fun theStartingShortcutExampleWorks() {
+        for (language in listOf("values")) {
             val strings = java.io.File("app/src/main/res/$language/strings.xml").takeIf { it.exists() }
                 ?: java.io.File("../app/src/main/res/$language/strings.xml")
             val example = Regex("<string name=\"routines_example\">(.*?)</string>").find(strings.readText())!!.groupValues[1]

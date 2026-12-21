@@ -30,7 +30,7 @@ private fun stamp() = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.US).format(
 
 private fun newEntry(context: Context, video: Boolean): Uri? {
     val values = ContentValues().apply {
-        put(MediaStore.MediaColumns.DISPLAY_NAME, "Nexus-${stamp()}" + if (video) ".mp4" else ".png")
+        put(MediaStore.MediaColumns.DISPLAY_NAME, "Arise-${stamp()}" + if (video) ".mp4" else ".png")
         put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else "image/png")
         put(MediaStore.MediaColumns.RELATIVE_PATH, (if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/NexusVision")
         put(MediaStore.MediaColumns.IS_PENDING, 1)

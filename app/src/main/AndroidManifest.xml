@@ -49,7 +49,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".SettingsActivity" />
-        <activity android:name=".VoiceActivity" />
         <activity android:name=".phone.OnboardingActivity" />
         <activity android:name=".phone.LensActivity" />
         <activity android:name=".phone.ShortcutsActivity" />

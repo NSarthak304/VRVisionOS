@@ -186,7 +186,7 @@ jobs:
           if not featured:
               featured = images[:6]
           lines = [
-              f"# Nexus Vision OS — {os.environ['RELEASE_TAG']}",
+              f"# Arise VR — {os.environ['RELEASE_TAG']}",
               "",
               "Development build. Download the Android APK for direct installation or the AAB for app-store distribution.",
               "",

@@ -1,55 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nexus Vision OS</string>
+    <string name="app_name">Arise VR</string>
     <string name="talk">Talk (one turn)</string>
-    <string name="live">Live conversation</string>
     <string name="stop">Stop</string>
-    <string name="check_usage">Check ElevenLabs usage</string>
     <string name="voice_settings">Voice and AI settings</string>
     <string name="passthrough">Camera view and device check</string>
-    <string name="state">State: %1$s</string>
-    <string name="mic_on">● Microphone is ON</string>
-    <string name="mic_off">Microphone is off</string>
     <string name="mic_denied">Microphone permission is needed for voice</string>
-    <string name="audio_busy">Audio is in use by another app</string>
-    <string name="echo_prefix">Echo test, no AI model. You said:</string>
-    <string name="barge_supported">Voice interruption is available (echo cancellation detected).</string>
-    <string name="barge_unsupported">No echo cancellation on this device. Use Stop or Talk to interrupt.</string>
-    <string name="err_quota">ElevenLabs quota is used up</string>
-    <string name="err_auth">ElevenLabs rejected the API key</string>
-    <string name="err_permission">The key or plan does not allow this</string>
-    <string name="err_rate">ElevenLabs is rate limiting requests</string>
-    <string name="err_network">Cannot reach ElevenLabs</string>
-    <string name="fallback">%1$s switched to Android: %2$s</string>
-    <string name="quota">Plan: %1$s\nUsed %2$d of %3$d (remaining %4$d)</string>
-    <string name="session_usage">This session: %1$d TTS characters, %2$d s of Scribe audio</string>
-    <string name="elevenlabs_section">Voice (ElevenLabs, optional)</string>
-    <string name="disclosure">When enabled, your speech audio and the reply text are sent to ElevenLabs. Android speech services may also use their own online servers.</string>
-    <string name="elevenlabs_key">ElevenLabs API key</string>
-    <string name="use_cloud">Use ElevenLabs when a key is saved</string>
     <string name="barge_setting">Interrupt replies by speaking</string>
     <string name="current_voice">Voice: %1$s</string>
     <string name="choose_voice">Choose voice</string>
-    <string name="free_voice_note">ElevenLabs does not allow Voice Library voices through the API on the free tier.</string>
-    <string name="tts_model">Text-to-speech model ID</string>
-    <string name="stt_model">Speech-to-text model ID</string>
-    <string name="choose_model">Choose model</string>
     <string name="language">Language: %1$s</string>
     <string name="choose_language">Choose language</string>
     <string name="lang_auto">Auto</string>
-    <string name="llm_section">AI model (separate from voice)</string>
-    <string name="llm_note">Any OpenAI-compatible streaming endpoint over HTTPS. Leave empty for an echo test. Changing the address deletes the saved AI key.</string>
-    <string name="llm_url">Base URL (for example https://…/v1)</string>
-    <string name="llm_model">Model name</string>
-    <string name="llm_key">AI API key</string>
+    <string name="llm_section">AI model</string>
+    <string name="voice_section">Voice (Gemini)</string>
+    <string name="voice_disclosure">With a Gemini key saved, what you say after you start talking is sent to Gemini to be written down, and spoken answers are made by Gemini. Without a key, or when Gemini cannot be reached, the phone\'s own speech services are used.</string>
+    <string name="use_gemini_voice">Use Gemini for speech when a Gemini key is saved</string>
+    <string name="ai_not_set_up">No AI model is set up yet. Add a Gemini key in Settings, Voice and AI settings.</string>
+    <string name="ai_claude_note">Claude answers in text only, and only in the Work space. Speech, and every other space, use Gemini.</string>
+    <string name="ai_claude_work_only">Claude %1$s answers in the Work space only, and in text. Gemini answers here.</string>
     <string name="key_saved">saved (encrypted)</string>
     <string name="key_missing">not set</string>
     <string name="save_key">Save key</string>
     <string name="delete_key">Delete key</string>
     <string name="keystore_failed">Android Keystore could not save the key</string>
     <string name="save">Save settings</string>
-    <string name="https_only">The AI address must start with https://</string>
-    <string name="nothing_found">Nothing found</string>
     <string name="safety">Handheld preview only. Stay still. Do not use it for walking or driving.</string>
     <string name="camera_denied">Camera permission denied</string>
     <string name="camera_failed">Camera stopped (%1$s). The view is hidden for safety.</string>
@@ -65,7 +40,7 @@
     <string name="app_clock">Clock</string>
     <string name="app_media">Player</string>
     <string name="app_controls">Settings</string>
-    <string name="app_assistant">Nexus</string>
+    <string name="app_assistant">Arise</string>
     <string name="app_keyboard">Keyboard</string>
     <string name="exit_spatial">Exit</string>
     <string name="address_hint">Search or address</string>
@@ -157,16 +132,14 @@
     <string name="redo">Redo</string>
     <string name="clipboard">Clipboard</string>
     <string name="clipboard_empty">Nothing copied yet in this session</string>
-    <string name="ai_provider_note">Pick who answers: Gemini, Claude, or your own OpenAI-compatible service. Each keeps its own key, encrypted on this phone and sent only to that service.</string>
+    <string name="ai_provider_note">Pick who answers: Gemini or Claude. Each keeps its own key, encrypted on this phone and sent only to that service.</string>
     <string name="ai_provider_now">Answering now: %1$s · %2$s</string>
     <string name="ai_choose_provider">Choose AI service</string>
     <string name="ai_choose_model">Choose model</string>
-    <string name="ai_custom_model_hint">For a custom service, type the model name below.</string>
     <string name="ai_gemini">Gemini (Google AI Studio key)</string>
     <string name="ai_gemini_key">Gemini API key</string>
     <string name="ai_claude">Claude (Anthropic Console key)</string>
     <string name="ai_claude_key">Claude API key</string>
-    <string name="ai_custom">Custom OpenAI-compatible service</string>
     <string name="ai_tile">AI</string>
     <string name="ai_switched">AI: %1$s</string>
     <string name="ai_no_key">%1$s has no API key yet. Add one in Settings, AI model.</string>
@@ -353,7 +326,7 @@
     <string name="voice_auto">Start with spatial mode</string>
     <string name="voice_language">Language</string>
     <string name="voice_offline_only">Offline only</string>
-    <string name="voice_wake">Say “Nexus” first</string>
+    <string name="voice_wake">Say “Arise” first</string>
     <string name="voice_ai">Other speech to AI</string>
     <string name="voice_privacy">Commands work without the internet. With “Other speech to AI” on, the words of a sentence that is not a command are sent as text to the AI provider you set up.</string>
     <string name="voice_command_list">All voice commands</string>
@@ -384,7 +357,7 @@
     <string-array name="voice_languages">
         <item>Phone</item>
         <item>English</item>
-        <item>Arabic</item>
+        <item>Hindi</item>
     </string-array>
     <string-array name="converter_categories">
         <item>Length</item>
@@ -534,7 +507,7 @@
     <string name="app_native_window">Android app</string>
     <string name="native_open_setup">Android apps setup (optional)</string>
     <string name="native_search">Search apps</string>
-    <string name="native_open_in_nexus">Open %1$s in Nexus</string>
+    <string name="native_open_in_nexus">Open %1$s in Arise</string>
     <string name="native_cannot_open">This screen could not be opened on your phone.</string>
     <string name="native_help_title">Help</string>
     <string name="native_library_ready">Choose any apps; each opens in its own window. Under a window, the arrow is Back and the round arrow turns it between portrait and landscape.</string>
@@ -556,7 +529,7 @@ From: %5$s
 Only install files you trust. Android will ask you to confirm.</string>
     <string name="native_apk_install">Continue</string>
     <string name="native_apk_no_signer">not available</string>
-    <string name="native_apk_allow">Allow Nexus to request installs on the screen that opens, then choose the file again.</string>
+    <string name="native_apk_allow">Allow Arise to request installs on the screen that opens, then choose the file again.</string>
     <string name="native_apk_preparing">Preparing the installation…</string>
     <string name="install_done">Installed. It is now on your phone like any other app.</string>
     <string name="install_cancelled">Installation cancelled.</string>
@@ -566,13 +539,13 @@ Only install files you trust. Android will ask you to confirm.</string>
     <string name="install_invalid">This is not a valid APK. Split APKs and AAB files are not supported.</string>
     <string name="install_space">There is not enough storage.</string>
     <string name="install_failed">The installation failed.</string>
-    <string name="native_intro">This opens compatible apps already on your phone inside a Nexus window. No other app is needed. It is optional and experimental, and uses this phone’s own Wireless debugging, which you pair once. Root is not needed. Not every app works: banking apps, protected video and some others may refuse.</string>
+    <string name="native_intro">This opens compatible apps already on your phone inside a Arise window. No other app is needed. It is optional and experimental, and uses this phone’s own Wireless debugging, which you pair once. Root is not needed. Not every app works: banking apps, protected video and some others may refuse.</string>
     <string name="native_check_developer">Developer options on</string>
     <string name="native_check_paired">Paired with this phone</string>
     <string name="native_check_ready">Connected and ready</string>
-    <string name="native_state_old">Android apps in windows need Android 12 or newer. The rest of Nexus works on this phone.</string>
+    <string name="native_state_old">Android apps in windows need Android 12 or newer. The rest of Arise works on this phone.</string>
     <string name="native_state_developer">Next: turn on Developer options. Open About phone and tap Build number seven times, then come back. Menu names differ between phones.</string>
-    <string name="native_state_pair">Next: pair once. Connect to Wi-Fi and tap “Start pairing”. In the screen that opens, turn on Wireless debugging, open it, and tap “Pair device with pairing code”. Keep that code on screen, pull down the notifications and type it into the Nexus notification. Only pair your own phone, and never send the code to anyone.</string>
+    <string name="native_state_pair">Next: pair once. Connect to Wi-Fi and tap “Start pairing”. In the screen that opens, turn on Wireless debugging, open it, and tap “Pair device with pairing code”. Keep that code on screen, pull down the notifications and type it into the Arise notification. Only pair your own phone, and never send the code to anyone.</string>
     <string name="native_state_connect">Next: connect to Wi-Fi, turn on Wireless debugging in Developer options, then press Connect.</string>
     <string name="native_state_connecting">Connecting…</string>
     <string name="native_state_ready">Ready. Choose an app below. Each phone and app behaves differently, so this is not a promise that it will work.</string>
@@ -584,24 +557,24 @@ Only install files you trust. Android will ask you to confirm.</string>
     <string name="native_check_again">Check again</string>
     <string name="native_problem_wireless">Wireless debugging was not found. It needs Wi-Fi, and Android may turn it off after a restart or a network change.</string>
     <string name="native_problem_not_paired">This phone no longer trusts the pairing. Pair again.</string>
-    <string name="native_problem_helper">Wireless debugging answered, but the Nexus helper did not start. This phone may not allow it.</string>
-    <string name="native_help">• After a restart, turn Wireless debugging on again, then press Connect. Pairing is normally needed only once.\n• Once connected, an app window keeps working while Nexus stays running, even if Wireless debugging is turned off.\n• Android shows a notice that wireless debugging is connected. Nexus closes that connection as soon as its helper has started.\n• To remove it completely: press “Turn off and delete the pairing”, then in Wireless debugging remove “Nexus Vision OS” from paired devices.\n• Some phones need “USB debugging (Security settings)” or similar for taps to work. Turn it off again when you stop using this feature.\n• Black window or an app that will not open: that app may not support a second screen.\n• Nexus never sends touches to Settings, permission or install screens. Close the window and use the phone for those.\n• The round arrow under an app window turns it between portrait and landscape. Some apps restart when their shape changes and lose unsaved work; an app that supports only one shape may show black bars.\n• The window’s arrow button is Android Back. Typing from the Nexus keyboard works in English and Arabic; other text is pasted in, so it may not work in a box that blocks pasting.\n• Do not turn off any security protection to make an app work.</string>
-    <string name="native_lost">The connection to the Nexus helper was lost, so the window closed.</string>
+    <string name="native_problem_helper">Wireless debugging answered, but the Arise helper did not start. This phone may not allow it.</string>
+    <string name="native_help">• After a restart, turn Wireless debugging on again, then press Connect. Pairing is normally needed only once.\n• Once connected, an app window keeps working while Arise stays running, even if Wireless debugging is turned off.\n• Android shows a notice that wireless debugging is connected. Arise closes that connection as soon as its helper has started.\n• To remove it completely: press “Turn off and delete the pairing”, then in Wireless debugging remove “Arise VR” from paired devices.\n• Some phones need “USB debugging (Security settings)” or similar for taps to work. Turn it off again when you stop using this feature.\n• Black window or an app that will not open: that app may not support a second screen.\n• Arise never sends touches to Settings, permission or install screens. Close the window and use the phone for those.\n• The round arrow under an app window turns it between portrait and landscape. Some apps restart when their shape changes and lose unsaved work; an app that supports only one shape may show black bars.\n• The window’s arrow button is Android Back. Typing from the Arise keyboard works in English and Arabic; other text is pasted in, so it may not work in a box that blocks pasting.\n• Do not turn off any security protection to make an app work.</string>
+    <string name="native_lost">The connection to the Arise helper was lost, so the window closed.</string>
     <string name="pair_channel">Pairing for Android app windows</string>
-    <string name="pair_title">Nexus pairing</string>
+    <string name="pair_title">Arise pairing</string>
     <string name="pair_start">Start pairing</string>
-    <string name="pair_started">Look for the Nexus notification while Android shows the pairing code.</string>
+    <string name="pair_started">Look for the Arise notification while Android shows the pairing code.</string>
     <string name="pair_waiting">In Wireless debugging, tap “Pair device with pairing code”.</string>
     <string name="pair_found">Pairing screen found. Type its six-digit code here.</string>
     <string name="pair_enter_code">Enter code</string>
     <string name="pair_code_hint">Six-digit pairing code</string>
-    <string name="pair_here">Or, with Settings beside Nexus in split screen, type the code here:</string>
+    <string name="pair_here">Or, with Settings beside Arise in split screen, type the code here:</string>
     <string name="pair_now">Pair with this code</string>
     <string name="pair_working">Pairing…</string>
     <string name="pair_bad_code">A pairing code is six digits.</string>
     <string name="pair_failed">Pairing failed. Keep Android’s pairing screen open and type its current code.</string>
-    <string name="pair_done">Paired. Open Nexus and press Connect.</string>
-    <string name="pair_ready">Paired and connected. Return to Nexus.</string>
+    <string name="pair_done">Paired. Open Arise and press Connect.</string>
+    <string name="pair_ready">Paired and connected. Return to Arise.</string>
     <string name="pair_no_notification">Without notifications, use split screen and type the code below.</string>
     <string name="update_title">Update available</string>
     <string name="update_body">A newer version (%1$s) is on GitHub. Download it and open the file to update. Your data is kept.</string>
@@ -611,5 +584,5 @@ Only install files you trust. Android will ask you to confirm.</string>
     <string name="update_failed">Could not check for updates</string>
     <string name="check_updates">Check for updates</string>
     <string name="set_duck_media">Quiet media while listening</string>
-    <string name="set_duck_media_note">Videos and sounds inside Nexus play quieter while the microphone is on, so they are not heard as speech.</string>
+    <string name="set_duck_media_note">Videos and sounds inside Arise play quieter while the microphone is on, so they are not heard as speech.</string>
 </resources>

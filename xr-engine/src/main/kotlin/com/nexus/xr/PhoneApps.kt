@@ -12,7 +12,7 @@ object PhoneApps {
     private fun set(vararg values: String) = values.map { VoiceCommands.normalize(it) }.toSet()
 
     private val LEADS = set("open", "launch", "start", "افتح", "شغل", "افتحلي", "شغلي", "شغللي")
-    private val POLITE = set("please", "nexus", "لو", "سمحت", "من", "فضلك", "ممكن", "يا", "نكسس")
+    private val POLITE = set("please", "arise", "nexus", "لو", "سمحت", "من", "فضلك", "ممكن", "يا", "نكسس")
     private val BEFORE = POLITE + set("can", "you")
     /** Dropped around the name. "You" is not among them: "you tube" is a name. */
     private val FILLER = POLITE + set("the", "app", "application", "my", "for", "me", "لي", "لى", "تطبيق", "برنامج", "ابليكيشن")

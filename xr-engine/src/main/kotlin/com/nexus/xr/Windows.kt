@@ -458,7 +458,7 @@ class WindowManager(
         items.filter { it.id != except && !it.minimized && !it.app.isFixture }.minOfOrNull { it.distance }
 
     private fun sizeOf(app: AppType) = when (app) {
-        AppType.KEYBOARD -> 0.95f to 0.42f
+        AppType.KEYBOARD -> 0.95f to 0.48f
         AppType.DOCK -> Dock.width(0) to Dock.HEIGHT
         AppType.CALCULATOR -> 0.55f to 0.72f
         AppType.BROWSER, AppType.MEDIA, AppType.PHOTOS, AppType.FILES, AppType.PAINT -> 1.2f to 0.75f

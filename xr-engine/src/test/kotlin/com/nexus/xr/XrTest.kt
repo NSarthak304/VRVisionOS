@@ -1880,4 +1880,14 @@ class XrTest {
         val bar = controlLayout(w).first { it.region == Region.GRAB }
         assertEquals(Region.GRAB, m.pick(Ray(Vec3(0f, 0f, 0f), w.point(bar.x, bar.y).normalized()))?.region)
     }
+
+    @Test fun clipboardHistoryKeepsTheNewestTenOnce() {
+        val h = ClipboardHistory(size = 3)
+        h.add("a"); h.add("b"); h.add("  "); h.add(null); h.add("a"); h.add("c"); h.add("d")
+        assertEquals(listOf("d", "c", "a"), h.entries)
+        assertEquals("hello world", ClipboardHistory.label("  hello\n  world "))
+        assertEquals(24, ClipboardHistory.label("x".repeat(40)).length)
+        h.clear()
+        assertTrue(h.entries.isEmpty())
+    }
 }

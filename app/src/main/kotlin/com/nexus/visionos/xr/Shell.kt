@@ -61,6 +61,8 @@ interface Shell {
     fun typeText(text: String)
     fun sendKey(code: Int)
     fun editAction(action: Int)
+    /** What was copied during this session, newest first. */
+    fun clipboardItems(): List<String>
     fun textBeforeCursor(): String
     fun replaceBeforeCursor(count: Int, text: String)
     fun pickVideo()

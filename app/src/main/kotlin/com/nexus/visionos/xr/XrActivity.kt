@@ -82,6 +82,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val dwell = DwellClick()
     private var gazeTap = false
     private var lastCentreRay: Ray? = null
+    /** What was copied while Nexus was open, for pasting again from the keyboard. */
+    private val clips = ClipboardHistory()
+    private val clipListener = android.content.ClipboardManager.OnPrimaryClipChangedListener { readClipboard() }
     /** A pinch held where no window is, for a second, brings Home. */
     private val emptyPinch = PalmHold(1000)
     /** When the camera was last seen covered or too dark, and when that was last said. */
@@ -472,6 +475,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             else cameraPermission.launch(Manifest.permission.CAMERA)
         }
         Choreographer.getInstance().postFrameCallback(frame)
+        getSystemService(android.content.ClipboardManager::class.java)?.addPrimaryClipChangedListener(clipListener)
         if (resumeListening) {
             resumeListening = false
             startListening()
@@ -480,6 +484,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     override fun onPause() {
         EventStore.shownInSpatial = false
+        getSystemService(android.content.ClipboardManager::class.java)?.removePrimaryClipChangedListener(clipListener)
         // The microphone is never used while spatial mode is off the screen.
         resumeListening = voiceControl?.active == true
         stopListening()
@@ -2026,7 +2031,32 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     override fun textBeforeCursor() = target()?.textBeforeCursor().orEmpty()
     override fun replaceBeforeCursor(count: Int, text: String) { target()?.replaceBeforeCursor(count, text) }
     override fun sendKey(code: Int) { focusedNative()?.key(code) ?: target()?.key(code) }
-    override fun editAction(action: Int) { target()?.menu(action) }
+    override fun editAction(action: Int) {
+        // An Android app window takes the usual Ctrl shortcuts; Nexus's own apps take the menu action.
+        val native = focusedNative()
+        if (native != null) {
+            val code = when (action) {
+                android.R.id.selectAll -> KeyEvent.KEYCODE_A
+                android.R.id.cut -> KeyEvent.KEYCODE_X
+                android.R.id.copy -> KeyEvent.KEYCODE_C
+                android.R.id.paste -> KeyEvent.KEYCODE_V
+                android.R.id.undo -> KeyEvent.KEYCODE_Z
+                android.R.id.redo -> KeyEvent.KEYCODE_Y
+                else -> return
+            }
+            native.key(code, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        } else if (target()?.menu(action) != true) feedback.refused()
+        if (action == android.R.id.copy || action == android.R.id.cut) gl.postDelayed({ readClipboard() }, 150)
+    }
+
+    /** Android lets the app in front read what was copied; it is kept for this session only. */
+    private fun readClipboard() {
+        val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return
+        val clip = runCatching { clipboard.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount > 0) clips.add(clip.getItemAt(0).coerceToText(this)?.toString())
+    }
+
+    override fun clipboardItems(): List<String> = clips.entries
 
     override fun pickVideo() {
         stereo = false // the system file picker is a normal flat screen

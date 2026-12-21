@@ -152,6 +152,11 @@
     <string name="compact_bars">أشرطة نوافذ بسيطة</string>
     <string name="title_strips">أشرطة العناوين</string>
     <string name="hide_corners">الزوايا عند النظر</string>
+    <string name="cut">قص</string>
+    <string name="undo">تراجع</string>
+    <string name="redo">إعادة</string>
+    <string name="clipboard">الحافظة</string>
+    <string name="clipboard_empty">لم يُنسخ شيء بعد في هذه الجلسة</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

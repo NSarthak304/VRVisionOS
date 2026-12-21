@@ -20,6 +20,7 @@ import android.widget.*
 import com.nexus.visionos.R
 import com.nexus.xr.AppType
 import com.nexus.xr.Calculator
+import com.nexus.xr.ClipboardHistory
 import com.nexus.xr.WordSuggester
 import java.io.File
 
@@ -187,7 +188,10 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
     }
     lateinit var suggestions: LinearLayout
     var offered = emptyList<String>()
+    /** The suggestion row shows earlier copies instead of words while this is on. */
+    var clipping = false
     fun suggest() {
+        if (clipping) return
         val before = if (shell.canSuggest()) shell.textBeforeCursor() else ""
         // With a word half typed these finish or fix it; after a space they guess the next one.
         val next = suggester.suggest(suggester.currentWord(before), previous = suggester.previousWord(before))
@@ -217,9 +221,32 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
         layoutDirection = View.LAYOUT_DIRECTION_LTR
         setPadding(context.px(6), context.px(4), context.px(6), context.px(4))
     }
+    fun showClips() {
+        suggestions.removeAllViews()
+        suggestions.iconKey(R.drawable.ic_ui_back) { clipping = false; offered = emptyList(); suggest() }
+        val items = shell.clipboardItems().take(4)
+        if (items.isEmpty()) suggestions.key(context.getString(R.string.clipboard_empty), 9f, 0x9CD2FF) {}
+        for (item in items) suggestions.key(ClipboardHistory.label(item, 18), 2.25f, 0x9CD2FF) {
+            shell.typeText(item)
+            clipping = false
+            offered = emptyList()
+            suggest()
+        }
+    }
     fun render() {
         view.removeAllViews()
+        // The edit bar: work on selected text by looking and tapping, with no hardware keyboard.
+        view.row(0.8f) {
+            key(context.getString(R.string.select_all), 1.3f, 0xC9B6FF) { shell.editAction(android.R.id.selectAll) }
+            key(context.getString(R.string.cut), 1f, 0xC9B6FF) { shell.editAction(android.R.id.cut) }
+            key(context.getString(R.string.copy), 1f, 0xC9B6FF) { shell.editAction(android.R.id.copy) }
+            key(context.getString(R.string.paste), 1f, 0xC9B6FF) { shell.editAction(android.R.id.paste) }
+            key(context.getString(R.string.undo), 1f, 0xC9B6FF) { shell.editAction(android.R.id.undo) }
+            key(context.getString(R.string.redo), 1f, 0xC9B6FF) { shell.editAction(android.R.id.redo) }
+            key(context.getString(R.string.clipboard), 1.3f, 0xC9B6FF) { clipping = !clipping; if (clipping) showClips() else { offered = emptyList(); suggest() } }
+        }
         view.row(0.9f) { suggestions = this }
+        clipping = false
         offered = emptyList()
         layouts[layout].forEachIndexed { index, letters ->
             view.row(1f) {
@@ -239,9 +266,6 @@ private fun keyboard(context: Context, shell: Shell): SpatialApp {
             iconKey(R.drawable.ic_ui_back) { shell.sendKey(KeyEvent.KEYCODE_DPAD_LEFT) }
             iconKey(R.drawable.ic_ui_forward) { shell.sendKey(KeyEvent.KEYCODE_DPAD_RIGHT) }
             iconKey(R.drawable.ic_ui_enter, weight = 1.5f) { shell.sendKey(KeyEvent.KEYCODE_ENTER) }
-            key(context.getString(R.string.select_all), 1.2f) { shell.editAction(android.R.id.selectAll) }
-            key(context.getString(R.string.copy)) { shell.editAction(android.R.id.copy) }
-            key(context.getString(R.string.paste)) { shell.editAction(android.R.id.paste) }
         }
         suggest()
     }

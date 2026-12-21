@@ -152,6 +152,11 @@
     <string name="compact_bars">Simple window bars</string>
     <string name="title_strips">Title strips</string>
     <string name="hide_corners">Corners on look</string>
+    <string name="cut">Cut</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="clipboard">Clipboard</string>
+    <string name="clipboard_empty">Nothing copied yet in this session</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

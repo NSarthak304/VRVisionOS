@@ -83,6 +83,9 @@ class SpatialSurface(
 
     val handOnlyShowing get() = app?.handOnly?.invoke() == true
 
+    /** The control being aimed at, if any: what a look-to-select dwell waits on. */
+    val hoverTarget: View? get() = hovered
+
     /** Progress of a still hold towards a long press. */
     val holdProgress get() = gate.progress
 

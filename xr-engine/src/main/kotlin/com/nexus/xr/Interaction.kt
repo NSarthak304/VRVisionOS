@@ -62,6 +62,9 @@ class InteractionController(private val windows: WindowManager, private val list
     /** What each free pointer is aiming at, for highlighting. */
     fun hovered(): Collection<Hit> = hovers.values
 
+    /** What one free pointer is aiming at. */
+    fun hoveredBy(pointer: Int): Hit? = hovers[pointer]
+
     private fun hover(pointer: Int, hit: Hit?) {
         val previous = if (hit == null) hovers.remove(pointer) else hovers.put(pointer, hit)
         val leftContent = previous?.region == Region.CONTENT &&

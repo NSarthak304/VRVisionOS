@@ -3,8 +3,8 @@
 <img src="https://capsule-render.vercel.app/api?type=waving&height=170&color=0:07111f,40:172554,75:4c1d95,100:0891b2&text=NEXUS%20VISION%20OS&fontColor=ffffff&fontSize=42&fontAlignY=42&desc=Spatial%20computing%20for%20Android&descAlignY=65&descSize=17&animation=fadeIn" width="100%" alt="Nexus Vision OS — spatial computing for Android">
 
 <p>
-  <a href="https://github.com/CarlosPeterDev/Vision-OS/releases"><img src="https://img.shields.io/github/v/release/CarlosPeterDev/Vision-OS?style=for-the-badge&color=7c3aed&label=LATEST%20RELEASE" alt="Latest release"></a>
-  <a href="https://github.com/CarlosPeterDev/Vision-OS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/CarlosPeterDev/Vision-OS/build.yml?branch=main&style=for-the-badge&label=BUILD" alt="Build status"></a>
+  <a href="https://github.com/NSarthak304/VRVisionOS/releases"><img src="https://img.shields.io/github/v/release/NSarthak304/VRVisionOS?style=for-the-badge&color=7c3aed&label=LATEST%20RELEASE" alt="Latest release"></a>
+  <a href="https://github.com/NSarthak304/VRVisionOS/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/NSarthak304/VRVisionOS/build.yml?branch=main&style=for-the-badge&label=BUILD" alt="Build status"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white" alt="Android 10 and newer">
   <img src="https://img.shields.io/badge/Platform-ARM64-0ea5e9?style=for-the-badge" alt="ARM64">
 </p>
@@ -12,19 +12,19 @@
 **Your Android screen becomes a spatial workspace.**  
 Float glass-like windows in your camera view or immersive virtual places. Reach them with hand gestures, voice, touch, or connected input devices.
 
-<a href="https://github.com/CarlosPeterDev/Vision-OS/releases/latest"><img src="https://img.shields.io/badge/⬇%20Download-Latest%20APK-6d28d9?style=for-the-badge" alt="Download latest APK"></a>
+<a href="https://github.com/NSarthak304/VRVisionOS/releases/latest"><img src="https://img.shields.io/badge/⬇%20Download-Latest%20APK-6d28d9?style=for-the-badge" alt="Download latest APK"></a>
 <a href="#screenshots"><img src="https://img.shields.io/badge/Explore-Screenshots-0891b2?style=for-the-badge" alt="Explore screenshots"></a>
 <a href="docs/VOICE.md"><img src="https://img.shields.io/badge/Explore-Voice%20Commands-334155?style=for-the-badge" alt="Voice commands"></a>
 
 </div>
 
 <!-- LATEST-RELEASE:START -->
-**Latest version: [v0.1.85-dev](https://github.com/CarlosPeterDev/Vision-OS/releases/tag/v0.1.85-dev)** · released 2026-12-20
+**Latest version: [v0.1.85-dev](https://github.com/NSarthak304/VRVisionOS/releases/tag/v0.1.85-dev)** · released 2026-12-20
 
 | File | Size |
 | --- | --- |
-| [NexusVisionOS-0.1.85.aab](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.aab) | 21.2 MB |
-| [NexusVisionOS-0.1.85.apk](https://github.com/CarlosPeterDev/Vision-OS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.apk) | 46.6 MB |
+| [NexusVisionOS-0.1.85.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.aab) | 21.2 MB |
+| [NexusVisionOS-0.1.85.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.85-dev/NexusVisionOS-0.1.85.apk) | 46.6 MB |
 
 The app checks this page for a newer release every time it opens.
 <!-- LATEST-RELEASE:END -->
@@ -87,6 +87,21 @@ Browser, files, media player, notes, calendar, tasks, photos, games, weather, ca
 </tr>
 </table>
 
+## Using it with a VR Box
+
+This copy is tuned for a plain phone-in-a-box viewer (VR Box, Cardboard and similar) with no controllers, so it works like Apple Vision Pro's "look and tap":
+
+| What you do | What happens |
+|---|---|
+| Turn your head | A small dot in the middle of the view is your pointer; the control under it lifts and glows |
+| Press the viewer's trigger button (it taps the screen) | Clicks what the dot is on, like a Vision Pro pinch |
+| Hold the trigger and turn your head | Drags: move a window by its bar, scroll, or resize from a corner |
+| No button on your viewer? Rest your gaze on a control | A ring fills around the dot and it clicks after about a second |
+
+Both are on by default and can be switched off in **Settings → Headset** (Screen tap clicks, Look to select). Hands, voice, and Bluetooth controllers keep working alongside them. Use **Screen fit** and the IPD / lens curve steppers in the same place to match your viewer's lenses.
+
+> Based on [CarlosPeterDev/Vision-OS](https://github.com/CarlosPeterDev/Vision-OS). If the original app is installed, uninstall it before installing a build from this repository, since build numbers start again from 1.
+
 ## How the experience fits together
 
 ```mermaid
@@ -110,7 +125,7 @@ flowchart LR
 |---|---|
 | Android | Android 10 or newer |
 | CPU architecture | ARM64 |
-| Install | Download the APK from the [latest GitHub release](https://github.com/CarlosPeterDev/Vision-OS/releases/latest) |
+| Install | Download the APK from the [latest GitHub release](https://github.com/NSarthak304/VRVisionOS/releases/latest) |
 | Account | No Nexus account required |
 | AI | Not required for core features; optional AI control needs a model you configure |
 

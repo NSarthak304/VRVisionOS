@@ -132,6 +132,9 @@
     <string name="smoothing">التنعيم</string>
     <string name="calibrate">معايرة الضم</string>
     <string name="swap_sides">تبديل اليمين والشمال</string>
+    <string name="headset_tap">لمس الشاشة ينقر</string>
+    <string name="dwell_select">النظر للاختيار</string>
+    <string name="vr_box_help">في نظارة VR Box: اضغط زر النظارة للنقر على ما تشير إليه النقطة في المنتصف، واستمر بالضغط مع تحريك رأسك لنقل نافذة. بدون زر، ثبّت نظرك على العنصر حتى تمتلئ الحلقة.</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

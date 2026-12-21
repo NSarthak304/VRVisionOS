@@ -1714,4 +1714,49 @@ class XrTest {
         assertEquals(VoiceCommand.Timer(5), c.parse("Set Timer For 5 Minutes"))
         assertEquals(VoiceCommands.normalize("Don\u2019t"), VoiceCommands.normalize("dont"))
     }
+
+    @Test fun dwellClicksOnceAfterAStillLook() {
+        val d = DwellClick(dwellMs = 1000)
+        assertFalse(d.update("a", 0))
+        var clicks = 0
+        for (t in 100L..3000L step 100) if (d.update("a", t)) clicks++
+        assertEquals(1, clicks)
+        assertEquals(0f, d.progress, 0f)
+    }
+
+    @Test fun dwellStartsOverWhenTheLookMoves() {
+        val d = DwellClick(dwellMs = 1000)
+        d.update("a", 0)
+        for (t in 100L..800L step 100) assertFalse(d.update("a", t))
+        assertTrue(d.progress > 0.7f)
+        assertFalse(d.update("b", 900))
+        assertEquals(0f, d.progress, 0f)
+        assertFalse(d.update(null, 1000))
+        assertFalse(d.update(null, 5000))
+        // Back on the first target: a full dwell again, and it clicks again.
+        d.update("a", 5100)
+        var fired = false
+        for (t in 5200L..6200L step 100) fired = fired || d.update("a", t)
+        assertTrue(fired)
+    }
+
+    @Test fun dwellIgnoresALongStall() {
+        val d = DwellClick(dwellMs = 1000, maxStepMs = 250)
+        d.update("a", 0)
+        assertFalse(d.update("a", 10_000))
+        assertEquals(0.25f, d.progress, 1e-4f)
+        d.reset()
+        assertEquals(0f, d.progress, 0f)
+    }
+
+    @Test fun aTapStopsTheDwellFromClickingTwice() {
+        val d = DwellClick(dwellMs = 1000)
+        d.update("a", 0)
+        d.clicked("a")
+        for (t in 100L..3000L step 100) assertFalse(d.update("a", t))
+        d.update("b", 3100)
+        var fired = false
+        for (t in 3200L..4200L step 100) fired = fired || d.update("b", t)
+        assertTrue(fired)
+    }
 }

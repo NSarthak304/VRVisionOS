@@ -18,6 +18,8 @@ android {
         }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "0.1.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
+        // Updates are looked for in the repository that built the app, so a copy offers its own releases.
+        buildConfigField("String", "UPDATE_REPO", "\"${System.getenv("GITHUB_REPOSITORY") ?: "NSarthak304/VRVisionOS"}\"")
     }
     // A fixed key from the build environment lets updates install over the old app and keep its data.
     // Without secrets the workflow uses the shared key in ci/keys, which is public on purpose.
@@ -36,7 +38,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     androidResources { noCompress += "task" }
-    buildFeatures { aidl = true }
+    buildFeatures { aidl = true; buildConfig = true }
     packaging { resources { excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" } }
 }
 dependencies {

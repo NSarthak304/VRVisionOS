@@ -88,6 +88,10 @@ class XrSettings(context: Context) {
     var lensZoom by Decimal(1f, 0.7f, 1.3f)
 
     var lookAndPinch by Bool(false)
+    /** In the headset, a tap anywhere on the screen (a VR Box trigger) clicks what the view centre aims at. */
+    var headsetTap by Bool(true)
+    /** In the headset, looking at a control for a moment clicks it, for viewers with no button at all. */
+    var dwellSelect by Bool(true)
     var poke by Bool(false)
     var handChoice by Number(0, 0..2)
     var smoothing by Number(1, 0..2)

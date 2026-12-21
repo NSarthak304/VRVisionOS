@@ -77,6 +77,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     private val palm = PalmHold()
     private val menuPalm = PalmHold()
     private val gaze = GazeAim()
+    /** Look to select inside the headset, and the screen tap (VR Box trigger) that clicks at the gaze. */
+    private val dwell = DwellClick()
+    private var gazeTap = false
+    private var lastCentreRay: Ray? = null
     private val poseHold = PoseHold()
     private val air = AirInput(this)
     private var airUntil = 0L
@@ -945,15 +949,29 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         playAmbience()
 
         val centreRay = viewportRay(orientation, 0.5f, 0.5f, fov, aspect, pose.position)
-        // With look-and-pinch the view's centre highlights even before a hand appears.
-        val gazing = settings.lookAndPinch && pointers.isEmpty() && halted == null
-        if (gazing) controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
+        // With look-and-pinch the view's centre highlights even before a hand appears. In the headset
+        // it always does: a VR Box usually hides the hands, so the head is the pointer there.
+        val gazing = (settings.lookAndPinch || stereo) && pointers.isEmpty() && halted == null
+        lastCentreRay = centreRay
+        if (gazeTap && (halted != null || !stereo)) {
+            gazeTap = false
+            controller.handle(GAZE_POINTER, PointerPhase.CANCEL, centreRay)
+        }
+        if (gazeTap) controller.handle(GAZE_POINTER, PointerPhase.MOVE, centreRay)
+        else if (gazing) controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
+        // Resting the gaze on one control clicks it, with a ring filling around the cursor meanwhile.
+        val dwellKey = if (gazing && !gazeTap && stereo && settings.dwellSelect) dwellTarget() else null
+        if (dwell.update(dwellKey, now)) {
+            controller.handle(GAZE_POINTER, PointerPhase.DOWN, centreRay)
+            controller.handle(GAZE_POINTER, PointerPhase.UP, centreRay)
+            controller.handle(GAZE_POINTER, PointerPhase.HOVER, centreRay)
+        }
         // The mouse or controller cursor stays for a while after it was last used.
         val airing = settings.airInput && halted == null && (airDown || now < airUntil)
         val airAim = if (airing) viewportRay(orientation, air.cursor.x, air.cursor.y, fov, aspect, pose.position) else null
         if (airAim != null) controller.handle(AIR_POINTER, if (airDown) PointerPhase.MOVE else PointerPhase.HOVER, airAim)
         controller.retainHovers(
-            pointers.keys + (if (gazing) setOf(GAZE_POINTER) else emptySet()) + (if (airing) setOf(AIR_POINTER) else emptySet())
+            pointers.keys + (if (gazing || gazeTap) setOf(GAZE_POINTER) else emptySet()) + (if (airing) setOf(AIR_POINTER) else emptySet())
         )
         // A finger resting on the screen sends no events, so its hold is advanced here.
         touchRay?.let { controller.handle(TOUCH_POINTER, PointerPhase.MOVE, it) }
@@ -983,8 +1001,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             val distance = windows.pick(ray)?.t ?: 1.5f
             val progress = controller.capturedWindow(p.handId)?.let { surfaces[it]?.holdProgress } ?: 0f
             CursorMark(ray.origin + ray.direction * (distance * 0.98f), controller.isCapturing(p.handId), progress)
-        } + (if (gazing) {
-            listOf(CursorMark(centreRay.origin + centreRay.direction * ((windows.pick(centreRay)?.t ?: 1.5f) * 0.98f), false))
+        } + (if (gazing || gazeTap) {
+            listOf(CursorMark(centreRay.origin + centreRay.direction * ((windows.pick(centreRay)?.t ?: 1.5f) * 0.98f), gazeTap, dwell.progress))
         } else emptyList()) + (if (airAim != null) {
             listOf(CursorMark(airAim.origin + airAim.direction * ((windows.pick(airAim)?.t ?: 1.5f) * 0.98f), airDown))
         } else emptyList())
@@ -1684,7 +1702,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             if (stereo) return dragFit(event)
             fitDragging = false
         }
-        if (stereo) return
+        if (stereo) return headsetTap(event)
         val aspect = gl.width.toFloat() / gl.height.coerceAtLeast(1)
         val ray = ray(event.x / gl.width, event.y / gl.height, viewFov(renderer.scene, aspect), aspect)
         val phase = when (event.actionMasked) {
@@ -1697,6 +1715,40 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (phase == PointerPhase.DOWN) Log.i("NexusXR", "screen touch hits ${windows.pick(ray)}")
         touchRay = if (phase == PointerPhase.DOWN || phase == PointerPhase.MOVE) ray else null
         controller.handle(TOUCH_POINTER, phase, ray)
+    }
+
+    /**
+     * Inside a VR Box the screen cannot be seen to aim at, so a touch anywhere (usually the viewer's
+     * trigger lever) clicks where the middle of the view looks, like looking and pinching. Holding
+     * it and turning the head drags, so windows can be moved by looking.
+     */
+    private fun headsetTap(event: MotionEvent) {
+        if (!settings.headsetTap) return
+        val ray = lastCentreRay ?: return
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                gazeTap = true
+                controller.handle(GAZE_POINTER, PointerPhase.DOWN, ray)
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (gazeTap) {
+                gazeTap = false
+                val phase = if (event.actionMasked == MotionEvent.ACTION_UP) PointerPhase.UP else PointerPhase.CANCEL
+                controller.handle(GAZE_POINTER, phase, ray)
+                // What is still looked at was just clicked, so the dwell does not click it again.
+                controller.handle(GAZE_POINTER, PointerPhase.HOVER, ray)
+                dwell.clicked(dwellTarget())
+            }
+        }
+    }
+
+    /** What a resting gaze would click: a control in an app, or a button under a window. */
+    private fun dwellTarget(): Any? {
+        val hit = controller.hoveredBy(GAZE_POINTER) ?: return null
+        return when (hit.region) {
+            Region.CONTENT -> surfaces[hit.windowId]?.takeIf { !it.handOnlyShowing }?.hoverTarget?.let { hit.windowId to it }
+            Region.CLOSE, Region.MINIMIZE, Region.NEARER, Region.FARTHER, Region.BACK, Region.ROTATE -> hit.windowId to hit.region
+            else -> null
+        }
     }
 
     private fun talk() {

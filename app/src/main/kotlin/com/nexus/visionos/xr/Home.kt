@@ -289,6 +289,11 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ context.getString(R.string.lens_grid) }) { shell.toggleLensGrid() }
             option({ context.getString(R.string.ctl_rotate_camera) }) { settings.cameraTurns = (settings.cameraTurns + 1) % 4 }
         }
+        row(height = context.px(52)) {
+            option({ named(R.string.headset_tap, onOff(settings.headsetTap)) }) { settings.headsetTap = !settings.headsetTap }
+            option({ named(R.string.dwell_select, onOff(settings.dwellSelect)) }) { settings.dwellSelect = !settings.dwellSelect }
+        }
+        text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {
             iconKey(R.drawable.ic_ui_farther) { less(); shell.settingsChanged(); refresh() }
             val title = text(label(), 13f)

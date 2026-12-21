@@ -17,7 +17,7 @@ import java.net.URL
  * request itself, and nothing is installed without the person opening the downloaded file.
  */
 object UpdateChecker {
-    private const val LATEST = "https://api.github.com/repos/CarlosPeterDev/Vision-OS/releases/latest"
+    private val LATEST = "https://api.github.com/repos/" + BuildConfig.UPDATE_REPO + "/releases/latest"
     private val BUILD = Regex("""(\d+)\.(\d+)\.(\d+)""")
 
     class Release(val tag: String, val build: Int, val apkUrl: String?, val pageUrl: String)

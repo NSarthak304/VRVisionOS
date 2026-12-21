@@ -191,13 +191,13 @@ fun planeHit(ray: Ray, win: SpatialWindow): Triple<Float, Float, Float>? {
 fun contentCoords(win: SpatialWindow, x: Float, y: Float) =
     Pair((x / win.w + 0.5f).coerceIn(0f, 1f), (0.5f - y / win.h).coerceIn(0f, 1f))
 
-fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false, compact: Boolean = false): Hit? {
+fun hitTest(ray: Ray, win: SpatialWindow, ornament: Boolean = false, compact: Boolean = false, titleStrip: Boolean = true): Hit? {
     val (t, x, y) = planeHit(ray, win) ?: return null
     val halfW = win.w / 2
     val halfH = win.h / 2
     val region = when {
         abs(x) <= halfW && abs(y) <= halfH -> Region.CONTENT
-        win.app != AppType.DOCK && abs(x) <= halfW && y > halfH && y <= halfH + SpatialWindow.BAR -> Region.TITLE
+        titleStrip && win.app != AppType.DOCK && abs(x) <= halfW && y > halfH && y <= halfH + SpatialWindow.BAR -> Region.TITLE
         y < -halfH || abs(x) > halfW -> {
             // Hit areas reach into half of each gap, which forgives an unsteady hand.
             val slack = SpatialWindow.CONTROL_GAP * 0.45f
@@ -346,6 +346,9 @@ class WindowManager(
 
     /** Windows not in use show only their bar and close button, as on visionOS. */
     var compactBars = false
+
+    /** A title strip above each window, which can also be grabbed. visionOS has none. */
+    var titleStrips = true
 
     /** How far away new and rearranged windows are placed, in metres. */
     var defaultDistance = 1.7f
@@ -566,7 +569,7 @@ class WindowManager(
     fun pick(ray: Ray): Hit? {
         val shown = items.filter { !it.minimized }.map { onScreen(it) }
         val inUse = focused?.id
-        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it, it.id == inUse, compactBars && it.id != inUse) }
+        return paintOrder(shown, ray.origin).asReversed().firstNotNullOfOrNull { hitTest(ray, it, it.id == inUse, compactBars && it.id != inUse, titleStrips) }
     }
 
     /** Lays visible windows side by side around [headYaw]. */

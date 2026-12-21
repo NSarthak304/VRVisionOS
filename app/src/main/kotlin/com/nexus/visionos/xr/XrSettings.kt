@@ -108,6 +108,10 @@ class XrSettings(context: Context) {
     var pinchHome by Bool(true)
     /** Windows not in use show only their bar and close button, as on visionOS. */
     var compactBars by Bool(true)
+    /** No title strip above each window, as on visionOS. */
+    var noTitleStrip by Bool(true)
+    /** Resize corners appear only on the window being looked at. */
+    var hideCorners by Bool(true)
     var poke by Bool(false)
     var handChoice by Number(0, 0..2)
     var smoothing by Number(1, 0..2)

@@ -904,6 +904,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         val orientation = pose.orientation
         windows.viewer = pose.position
         windows.compactBars = settings.compactBars
+        windows.titleStrips = !settings.noTitleStrip
         placeDock(orientation)
         val quality = minOf(settings.quality, 2 - level, heat.maxQuality)
         val base = Scene(
@@ -1065,7 +1066,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             stereo = base.stereo, passthrough = base.passthrough, quality = base.quality, ipd = base.ipd,
             distortion = base.distortion, cameraTurns = base.cameraTurns, displayDegrees = base.displayDegrees,
             cameraFov = base.cameraFov, trackedFov = base.trackedFov, blank = halted != null,
-            blend = settings.blend, floatingHome = settings.floatingHome, compactBars = settings.compactBars
+            blend = settings.blend, floatingHome = settings.floatingHome, compactBars = settings.compactBars,
+            noTitleStrip = settings.noTitleStrip, hideCorners = settings.hideCorners,
+            lookedAt = controller.hovered().mapTo(HashSet()) { it.windowId } +
+                windows.windows.filter { controller.isHeld(it.id) }.map { it.id }
         )
     }
 

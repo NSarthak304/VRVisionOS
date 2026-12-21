@@ -150,6 +150,8 @@
     <string name="camera_covered">The camera is covered. Open or remove the front panel of your viewer so hands can be seen. Looking and tapping still works.</string>
     <string name="camera_dark">Too dark to see your hands. Turn on the Flashlight in Control Center, or add some light.</string>
     <string name="compact_bars">Simple window bars</string>
+    <string name="title_strips">Title strips</string>
+    <string name="hide_corners">Corners on look</string>
     <string name="lens_grid">Lens grid</string>
     <string name="lens_curve">Lens curve</string>
     <string name="lens_zoom">Zoom</string>

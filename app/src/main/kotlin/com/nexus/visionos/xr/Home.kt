@@ -314,6 +314,10 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             option({ named(R.string.torch, onOff(shell.isTorch())) }) { shell.toggleTorch() }
             option({ named(R.string.compact_bars, onOff(settings.compactBars)) }) { settings.compactBars = !settings.compactBars }
         }
+        row(height = context.px(46)) {
+            option({ named(R.string.title_strips, onOff(!settings.noTitleStrip)) }) { settings.noTitleStrip = !settings.noTitleStrip }
+            option({ named(R.string.hide_corners, onOff(settings.hideCorners)) }) { settings.hideCorners = !settings.hideCorners }
+        }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {
             iconKey(R.drawable.ic_ui_farther) { less(); shell.settingsChanged(); refresh() }

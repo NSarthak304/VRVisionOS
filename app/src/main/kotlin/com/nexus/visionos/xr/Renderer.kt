@@ -90,7 +90,13 @@ class Scene(
     /** Home's icons float on a faint glass with no frame or title, as on visionOS. */
     val floatingHome: Boolean = false,
     /** Windows not in use show only their bar and close button. */
-    val compactBars: Boolean = false
+    val compactBars: Boolean = false,
+    /** No title strip above windows; apps carry their own title inside, as on visionOS. */
+    val noTitleStrip: Boolean = false,
+    /** Resize corners show only on a window being looked at, and fully only when aimed at. */
+    val hideCorners: Boolean = false,
+    /** Windows any pointer (gaze, hand, mouse) is on right now. */
+    val lookedAt: Set<Int> = emptySet()
 )
 
 /** Vertical field of view of one eye viewport, the same for the camera view and the virtual places. */
@@ -650,7 +656,7 @@ class XrRenderer(
         // The taskbar is a plain bar, with no title above it.
         val bare = win.app == AppType.DOCK
         val floating = s.floatingHome && win.app == AppType.HOME
-        val panelTop = if (bare) halfH else halfH + SpatialWindow.BAR
+        val panelTop = if (bare || s.noTitleStrip) halfH else halfH + SpatialWindow.BAR
         val panelW = win.w + rim * 2
         val panelH = panelTop + halfH + rim * 2
 
@@ -675,7 +681,7 @@ class XrRenderer(
             drawQuad(contentProgram, win, -halfW, -halfH, halfW, halfH)
         }
 
-        if (!bare && !floating) {
+        if (!bare && !floating && !s.noTitleStrip) {
             val title = title(win, s.titles[win.id].orEmpty())
             val titleHalf = (title.width / 640f / 2).coerceAtMost(halfW)
             textureProgram.use()
@@ -718,6 +724,8 @@ class XrRenderer(
             }
             if (control.region == Region.GRAB) hh = 0.013f * grow
             val corner = control.region == Region.RESIZE || control.region == Region.RESIZE_LEFT
+            // As on visionOS, a corner appears when the window is looked at and is bright when aimed at.
+            if (corner && s.hideCorners && !aimed && win.id !in s.lookedAt) continue
             if (!corner) {
                 // A locked window's pin stays lit, so it reads as "on" from across the room.
                 val lit = aimed || (control.region == Region.LOCK && win.locked)
@@ -728,7 +736,7 @@ class XrRenderer(
                 val half = minOf(hw, hh) * if (corner) 1.15f else 0.62f
                 textureProgram.use()
                 textureProgram.texture("uTexture", icon(icon), GL_TEXTURE_2D, 0)
-                textureProgram.set("uAlpha", if (corner && !aimed) alpha * 0.7f else alpha)
+                textureProgram.set("uAlpha", if (corner && !aimed) alpha * (if (s.hideCorners) 0.45f else 0.7f) else alpha)
                 // The left handle is the right one's mirror image.
                 val across = if (control.region == Region.RESIZE_LEFT) -half else half
                 drawQuad(textureProgram, win, control.x - across, control.y - half, control.x + across, control.y + half)

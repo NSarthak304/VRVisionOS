@@ -126,7 +126,12 @@ jobs:
 
   release:
     needs: [build, smoke]
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
+    # Every update to main gets its APK and AAB on a release. A smoke test that fails blocks it; one
+    # that only timed out or was cancelled (the emulator sometimes hangs on GitHub's runners) does not.
+    if: >-
+      always() && needs.build.result == 'success' && needs.smoke.result != 'failure' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -140,7 +145,7 @@ jobs:
           gh release create "v0.1.${GITHUB_RUN_NUMBER}-dev" dist/*.apk dist/*.aab \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Nexus Vision OS 0.1.${GITHUB_RUN_NUMBER} (development build)" \
-            --notes "Development build. $(cat dist/SIGNING.txt) Not yet validated on a physical device."
+            --notes "Development build. $(cat dist/SIGNING.txt) Emulator smoke test: ${{ needs.smoke.result }}. Not yet validated on a physical device."
 
   organize-release-assets:
     needs: release

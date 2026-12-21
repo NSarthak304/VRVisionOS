@@ -1868,4 +1868,16 @@ class XrTest {
         c.handle(1, PointerPhase.DOWN, close); c.handle(1, PointerPhase.UP, close)
         assertNull(m.get(back.id)); assertEquals(listOf(back.id), r.closed)
     }
+
+    @Test fun withoutTitleStripsTheSpaceAboveAWindowIsEmpty() {
+        val m = WindowManager()
+        val w = m.open(AppType.NOTES, 0f)
+        val above = Ray(Vec3(0f, 0f, 0f), w.point(0f, w.h / 2 + SpatialWindow.BAR / 2).normalized())
+        assertEquals(Region.TITLE, m.pick(above)?.region)
+        m.titleStrips = false
+        assertNull(m.pick(above))
+        // The bar under the window still moves it.
+        val bar = controlLayout(w).first { it.region == Region.GRAB }
+        assertEquals(Region.GRAB, m.pick(Ray(Vec3(0f, 0f, 0f), w.point(bar.x, bar.y).normalized()))?.region)
+    }
 }

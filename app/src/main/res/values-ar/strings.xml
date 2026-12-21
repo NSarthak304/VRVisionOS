@@ -150,6 +150,8 @@
     <string name="camera_covered">الكاميرا مغطاة. افتح أو انزع الغطاء الأمامي للنظارة حتى تُرى اليدان. النظر والنقر ما زالا يعملان.</string>
     <string name="camera_dark">الإضاءة ضعيفة لرؤية يديك. شغّل الكشاف من مركز التحكم أو زد الإضاءة.</string>
     <string name="compact_bars">أشرطة نوافذ بسيطة</string>
+    <string name="title_strips">أشرطة العناوين</string>
+    <string name="hide_corners">الزوايا عند النظر</string>
     <string name="lens_grid">شبكة العدسات</string>
     <string name="lens_curve">انحناء العدسة</string>
     <string name="lens_zoom">التكبير</string>

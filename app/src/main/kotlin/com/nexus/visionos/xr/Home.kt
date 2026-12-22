@@ -359,6 +359,8 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         row(height = context.px(46)) {
             switchOption(R.string.anime_effects, { settings.animeEffects }) { settings.animeEffects = !settings.animeEffects }
+            switchOption(R.string.ai_operator, { settings.aiOperator }) { settings.aiOperator = !settings.aiOperator }
+            switchOption(R.string.think_longer, { settings.thinkLonger }) { settings.thinkLonger = !settings.thinkLonger }
         }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {

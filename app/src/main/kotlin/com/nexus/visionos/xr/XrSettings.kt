@@ -144,6 +144,10 @@ class XrSettings(context: Context) {
     var hudReadout by Bool(true)
     /** Anime touches: level-up bursts, speed lines when apps open, cel-shaded 3D objects, the skill wheel. */
     var animeEffects by Bool(true)
+    /** The AI works through a request in rounds, looking at the result after each, like operating a computer. */
+    var aiOperator by Bool(true)
+    /** Lets the operator's model think more before acting (Claude effort "high" instead of "medium"). */
+    var thinkLonger by Bool(false)
     /** Experience from finished quests. */
     var xp by Number(0, 0..10_000_000)
     /** Resize corners appear only on the window being looked at. */

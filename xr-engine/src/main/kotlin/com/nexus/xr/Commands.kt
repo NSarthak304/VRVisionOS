@@ -114,6 +114,7 @@ enum class Act(val group: String, vararg val phrases: String) {
     CLEAR_OBJECTS("view", "clear objects", "remove objects", "remove all objects"),
     SHOW_STATUS("view", "status", "show status", "status window", "my level"),
     SKILL_WHEEL("view", "skills", "skill wheel", "open skills"),
+    STOP_TASK("system", "stop task", "cancel task", "abort task", "stop the task"),
 
     // Capture and system
     START_RECORDING("system", "start recording", "record video"),

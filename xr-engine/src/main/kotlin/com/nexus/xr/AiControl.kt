@@ -1,6 +1,7 @@
 package com.nexus.xr
 
-class AiPlan(val steps: List<VoiceCommand>, val say: String, val rejected: List<String>)
+/** [done] is set when the model says the task is finished, so the operator stops asking it for more. */
+class AiPlan(val steps: List<VoiceCommand>, val say: String, val rejected: List<String>, val done: Boolean = true)
 
 /**
  * Lets an AI model drive the shell using only the commands a user could speak. Its answer is
@@ -8,6 +9,8 @@ class AiPlan(val steps: List<VoiceCommand>, val say: String, val rejected: List<
  */
 object AiControl {
     const val MAX_STEPS = 8
+    /** How many look-then-act rounds one command may take before the operator stops. */
+    const val MAX_ROUNDS = 5
 
     private val parser = VoiceCommands()
 
@@ -28,11 +31,38 @@ object AiControl {
         append("The window in use is: ${focused?.name?.lowercase() ?: "none"}.")
     }
 
+    /**
+     * The operator: the model works through a task over several rounds, like operating a computer.
+     * Each round it sees what is open and sends the next steps, then ends with DONE when finished.
+     */
+    fun operatorPrompt(focused: AppType?): String = systemPrompt(focused) + "\n" + """
+        You are the operator of this shell, working like a person at a computer. Work in rounds:
+        send a few DO lines, then you will be shown what is on screen now. Continue until the task
+        is complete, then reply with a final SAY line and the line DONE. If the task cannot be done,
+        say why and reply DONE. Never repeat a step that already worked. Ask before anything that
+        spends money, sends messages, deletes or installs: the user must confirm those steps.
+        At most $MAX_ROUNDS rounds.
+    """.trimIndent()
+
+    /** What the operator is shown after a round: the open windows, the one in use and its visible text. */
+    fun observation(round: Int, windows: List<SpatialWindow>, focused: SpatialWindow?, focusedText: String, results: List<String>): String = buildString {
+        appendLine("Round $round of $MAX_ROUNDS.")
+        if (results.isNotEmpty()) appendLine("Steps run: " + results.joinToString("; "))
+        val open = windows.filter { !it.app.isFixture && it.app != AppType.HOME }
+        appendLine("Open windows: " + if (open.isEmpty()) "none" else open.joinToString(", ") {
+            it.app.name.lowercase() + (if (it.minimized) " (minimized)" else "") + (if (it.locked) " (locked)" else "")
+        })
+        appendLine("In use: " + (focused?.app?.name?.lowercase() ?: "none"))
+        if (focusedText.isNotBlank()) appendLine("It shows:\n" + focusedText.take(1500))
+        append("Send the next DO lines, or SAY and DONE if the task is complete.")
+    }
+
     fun parse(reply: String): AiPlan {
         val steps = mutableListOf<VoiceCommand>()
         val said = mutableListOf<String>()
         val rejected = mutableListOf<String>()
         var marked = false
+        var done = false
         for (raw in reply.lines()) {
             val line = raw.trim().removePrefix("- ").trim('`', '*', ' ')
             when {
@@ -43,10 +73,12 @@ object AiControl {
                     if (command == null || steps.size >= MAX_STEPS) rejected += text else steps += command
                 }
                 line.startsWith("SAY:", ignoreCase = true) -> { marked = true; said += line.substring(4).trim() }
+                line.equals("DONE", ignoreCase = true) || line.startsWith("DONE:", ignoreCase = true) -> { marked = true; done = true }
             }
         }
         // A model that ignores the format is only ever heard, never obeyed.
-        return AiPlan(steps, if (marked) said.joinToString(" ") else reply.trim(), rejected)
+        // A round with no steps is finished too, so the operator never loops on talk alone.
+        return AiPlan(steps, if (marked) said.joinToString(" ") else reply.trim(), rejected, done || steps.isEmpty() || !marked)
     }
 
     private val RISKY = listOf(

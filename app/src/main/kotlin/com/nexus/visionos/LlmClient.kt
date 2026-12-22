@@ -37,12 +37,15 @@ class LlmClient(
     var inWork: () -> Boolean = { true }
 
     /** The provider that answers a text request ([spoken] false) or a spoken one. */
-    fun providerFor(spoken: Boolean = false): AiProvider {
+    fun providerFor(spoken: Boolean = false, operator: Boolean = false): AiProvider {
         val chosen = settings.provider
+        // Claude stays text-only: Gemini speaks. As the operator, Claude takes commands in every space,
+        // spoken ones too, because Gemini has already turned the speech into text.
+        if (chosen == AiProvider.CLAUDE && operator) return chosen
         return if (chosen == AiProvider.CLAUDE && (spoken || !inWork())) AiProvider.GEMINI else chosen
     }
 
-    fun ready(spoken: Boolean = false) = providerFor(spoken).let {
+    fun ready(spoken: Boolean = false, operator: Boolean = false) = providerFor(spoken, operator).let {
         settings.modelFor(it).isNotBlank() && secrets.has(SecretStore.keyFor(it))
     }
 
@@ -68,16 +71,16 @@ class LlmClient(
 
     fun reply(
         userText: String, system: String = OpenAiProtocol.ASSISTANT_PROMPT, history: List<ChatTurn> = emptyList(),
-        jpegBase64: String? = null, spoken: Boolean = false
+        jpegBase64: String? = null, spoken: Boolean = false, operator: Boolean = false, effort: String = "low"
     ): Flow<String> {
-        if (!ready(spoken)) return flow { emit(notSetUp()) }
-        val provider = providerFor(spoken)
+        if (!ready(spoken, operator)) return flow { emit(notSetUp()) }
+        val provider = providerFor(spoken, operator)
         val model = settings.modelFor(provider)
         val key = secrets.get(SecretStore.keyFor(provider))
         return channelFlow {
             val request = if (provider == AiProvider.CLAUDE) {
                 Request.Builder().url(AnthropicProtocol.ENDPOINT)
-                    .post(AnthropicProtocol.request(model, userText, system, history, jpegBase64 = jpegBase64).toRequestBody(JSON))
+                    .post(AnthropicProtocol.request(model, userText, system, history, effort = effort, jpegBase64 = jpegBase64).toRequestBody(JSON))
                     .header("x-api-key", key ?: throw IOException("Add your Claude API key in Settings"))
                     .header("anthropic-version", AnthropicProtocol.VERSION)
                     .apply { if (AnthropicProtocol.usesFallback(model)) header("anthropic-beta", AnthropicProtocol.FALLBACK_BETA) }

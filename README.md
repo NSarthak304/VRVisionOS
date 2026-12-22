@@ -221,6 +221,12 @@ flowchart LR
   on empty space opens the **Skill wheel** (lock, bring here, clear view, status, Home, scene, record, add cube,
   gravity). Apps open with a quick rush of speed lines, and 3D objects are cel-shaded with an outline. **Anime
   effects** turns them off; Reduce motion stops the bursts. Say “status” or “skills”.
+- **AI operator:** ask for a whole task (“set up my study space with notes and a timer”) and the AI works
+  through it like a person at a computer: it sends a few steps, looks at what is open and what the window in use
+  shows, and carries on, up to five rounds, until it says it is done. It can only use the commands a person
+  could say, password fields are never read, and anything that deletes, sends, pays, installs or presses a
+  button waits for your OK. Say “stop task” to end it. With Claude chosen, the operator works in every space;
+  Claude answers in text only, Gemini handles speech. **Think longer** gives the model more time to plan.
 - **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
   never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
   scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.

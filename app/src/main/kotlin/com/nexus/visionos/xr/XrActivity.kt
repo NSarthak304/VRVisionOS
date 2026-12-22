@@ -27,6 +27,7 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.KeyEvent
 import com.nexus.ai.AiProvider
+import com.nexus.ai.ChatTurn
 import com.nexus.visionos.SecretStore
 import com.nexus.visionos.SystemStt
 import com.nexus.voice.Language
@@ -1157,7 +1158,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         voice.settings.setModel(provider, model)
         if (!voice.secrets.has(SecretStore.keyFor(provider))) {
             say(getString(R.string.ai_no_key, provider.label), 6000)
-        } else if (provider == AiProvider.CLAUDE && !voice.llm.textOnly) {
+        } else if (provider == AiProvider.CLAUDE && !voice.llm.textOnly && !settings.aiOperator) {
             say(getString(R.string.ai_claude_work_only, AiProvider.modelLabel(model)), 6000)
         } else {
             say(getString(R.string.ai_switched, voice.llm.label))
@@ -2509,6 +2510,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     override fun runRoutine(routine: Routine) {
         Log.i("NexusXR", "Shortcut with ${routine.steps.size} steps")
+        operatorStopped = false
         lifecycleScope.launch { runSteps(routine.steps) }
     }
 
@@ -2866,7 +2868,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             aiHeld = null
             commands.forget()
             say("▶ " + routine.name)
-            return runSteps(routine.steps)
+            operatorStopped = false
+            runSteps(routine.steps)
+            return
         }
         if (voice.llm.configured && askAboutWindowBySpeech(text)) {
             aiHeld = null
@@ -2947,42 +2951,69 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
 
     private suspend fun askAi(text: String) {
         if (!settings.voiceAi) return say(getString(R.string.not_a_command, text))
-        if (!voice.llm.configured) return say(getString(R.string.no_ai_model, text), 6000)
-        think(getString(R.string.ai_thinking, text), 40_000)
-        val plan = try {
-            val reply = StringBuilder()
-            withTimeout(40_000) {
-                voice.llm.reply(text, AiControl.systemPrompt(windows.focused?.app)).collect {
-                    if (reply.length < 4000) reply.append(it)
+        // The operator works in rounds: act, look at the result, act again, until the model says DONE.
+        val operator = settings.aiOperator
+        if (!voice.llm.ready(false, operator)) return say(getString(R.string.no_ai_model, text), 6000)
+        // Claude answers in text only; other models may also be heard.
+        val heard = voice.llm.providerFor(false, operator) != AiProvider.CLAUDE
+        val effort = if (operator && settings.thinkLonger) "high" else if (operator) "medium" else "low"
+        val history = mutableListOf<ChatTurn>()
+        var prompt = text
+        operatorStopped = false
+        for (round in 1..(if (operator) AiControl.MAX_ROUNDS else 1)) {
+            think(getString(if (round == 1) R.string.ai_thinking else R.string.ai_operating, text, round), 60_000)
+            val raw = StringBuilder()
+            val plan = try {
+                withTimeout(60_000) {
+                    val system = if (operator) AiControl.operatorPrompt(windows.focused?.app) else AiControl.systemPrompt(windows.focused?.app)
+                    voice.llm.reply(prompt, system, history.toList(), operator = operator, effort = effort).collect {
+                        if (raw.length < 4000) raw.append(it)
+                    }
                 }
+                AiControl.parse(raw.toString())
+            } catch (e: TimeoutCancellationException) {
+                return say(getString(R.string.ai_timeout))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                return say(e.message ?: e.javaClass.simpleName, 6000)
             }
-            AiControl.parse(reply.toString())
-        } catch (e: TimeoutCancellationException) {
-            return say(getString(R.string.ai_timeout))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            return say(e.message ?: e.javaClass.simpleName, 6000)
+            if (plan.say.isNotEmpty()) { say(plan.say.take(300), 9000); if (heard) speakAnswer(plan.say.take(600)) }
+            else if (plan.steps.isEmpty() && round == 1) say(getString(R.string.ai_nothing))
+            val finished = runSteps(plan.steps)
+            if (!operator || plan.done || !finished || operatorStopped) return
+            history += ChatTurn(prompt, raw.toString())
+            delay(600)
+            val focused = windows.focused
+            val seen = focused?.let { surfaces[it.id]?.visibleText() }.orEmpty()
+            prompt = AiControl.observation(round + 1, windows.windows, focused, seen, plan.steps.map(::describe))
         }
-        if (plan.say.isNotEmpty()) { say(plan.say.take(300), 9000); speakAnswer(plan.say.take(600)) }
-        else if (plan.steps.isEmpty()) say(getString(R.string.ai_nothing))
-        runSteps(plan.steps)
+        say(getString(R.string.ai_operator_limit), 6000)
     }
 
-    /** Runs the AI's steps in order, stopping to ask before any that could act for the user. */
-    private suspend fun runSteps(steps: List<VoiceCommand>) {
+    /** Set by "stop task": the operator ends after the step it is on. */
+    @Volatile private var operatorStopped = false
+
+    /**
+     * Runs the AI's steps in order, stopping to ask before any that could act for the user.
+     * Returns false when it stopped early, to ask or because the user said stop.
+     */
+    private suspend fun runSteps(steps: List<VoiceCommand>): Boolean {
         for ((i, step) in steps.withIndex()) {
+            if (operatorStopped) return false
             if (AiControl.needsConfirmation(step)) {
                 commands.askFirst(step, SystemClock.uptimeMillis())
                 aiHeld = step
                 aiRest = steps.drop(i + 1)
                 say(getString(R.string.ai_confirm, describe(step)), 20_000)
-                return offerConfirm(getString(R.string.ai_confirm, describe(step)))
+                offerConfirm(getString(R.string.ai_confirm, describe(step)))
+                return false
             }
             perform(step, describe(step))
             // New windows and web pages need a moment before the next step can use them.
             delay(if (step is VoiceCommand.Search || step is VoiceCommand.GoTo || step is VoiceCommand.Open) 2500 else 700)
         }
+        return true
     }
 
     private fun describe(command: VoiceCommand) = when (command) {
@@ -3239,6 +3270,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.CLEAR_OBJECTS -> clearObjects()
             Act.SHOW_STATUS -> open(AppType.STATUS)
             Act.SKILL_WHEEL -> toggleInFront(AppType.SKILLS, look())
+            Act.STOP_TASK -> { operatorStopped = true; say(getString(R.string.ai_operator_stopped)) }
             Act.NEXT_SCENE -> { settings.scene = Places.next(this, settings.scene); settings.passthrough = false; settingsChanged() }
             Act.START_RECORDING -> { if (recording != null) return false; toggleRecording(); return recording != null }
             Act.STOP_RECORDING -> { if (recording == null) return false; toggleRecording() }

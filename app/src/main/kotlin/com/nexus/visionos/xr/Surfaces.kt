@@ -462,6 +462,24 @@ class SpatialSurface(
             variation != android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
     }
 
+    /** The words a window shows, for the AI operator to read. Password fields are never read. */
+    fun visibleText(limit: Int = 1500): String {
+        val out = StringBuilder()
+        fun walk(v: View) {
+            if (out.length >= limit || !v.isShown) return
+            if (v is android.widget.EditText) {
+                val variation = v.inputType and android.text.InputType.TYPE_MASK_VARIATION
+                val secret = variation == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                    variation == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD ||
+                    variation == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                if (!secret) v.text?.takeIf { it.isNotBlank() }?.let { out.append(it).append('\n') }
+            } else if (v is android.widget.TextView) v.text?.takeIf { it.isNotBlank() }?.let { out.append(it).append('\n') }
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        root?.let(::walk)
+        return out.toString().take(limit)
+    }
+
     fun textBeforeCursor(): String = input()?.second?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
 
     fun key(code: Int) {

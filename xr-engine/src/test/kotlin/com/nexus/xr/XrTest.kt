@@ -2055,4 +2055,20 @@ class XrTest {
         assertEquals(Triple(3, 20, 180), Quests.level(200))
         assertEquals(VoiceCommand.Do(Act.SHOW_STATUS), VoiceCommands().parse("status"))
     }
+
+    @Test fun operatorWorksInRoundsUntilDone() {
+        val first = AiControl.parse("DO: open notes\nDO: type shopping list")
+        assertEquals(2, first.steps.size)
+        assertFalse(first.done)
+        val last = AiControl.parse("SAY: Your notes are ready.\nDONE")
+        assertTrue(last.done)
+        assertEquals("Your notes are ready.", last.say)
+        // Plain talk is only heard, and ends the task.
+        assertTrue(AiControl.parse("Sure, I can help with that").done)
+        val wm = WindowManager()
+        wm.open(AppType.NOTES, 0f, 0f)
+        val seen = AiControl.observation(2, wm.windows, wm.focused, "Milk\nEggs", listOf("open notes"))
+        assertTrue("notes" in seen && "Milk" in seen && "Round 2" in seen)
+        assertTrue("DONE" in AiControl.operatorPrompt(AppType.NOTES))
+    }
 }

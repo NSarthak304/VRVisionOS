@@ -129,6 +129,11 @@
     <string name="arise_look">Arise look</string>
     <string name="holo_effects">Hologram effects</string>
     <string name="anime_effects">Anime effects</string>
+    <string name="ai_operator">AI operator</string>
+    <string name="think_longer">Think longer</string>
+    <string name="ai_operating">Working on “%1$s” (step %2$d)…</string>
+    <string name="ai_operator_limit">I stopped after five rounds. Say what to do next.</string>
+    <string name="ai_operator_stopped">Stopping the task.</string>
     <string name="app_status">Status</string>
     <string name="app_skills">Skill wheel</string>
     <string name="status_title">STATUS</string>

@@ -212,6 +212,10 @@ flowchart LR
   faint scan lines, a slow light sweep and a flicker as they open. In the headset a dot-matrix readout along the
   top shows the time, battery, mode and the AI that answers. **Hologram effects** and **HUD readout** switch them
   off; Reduce motion stops the sweep and flicker.
+- **Arise assistant and holo tools:** entering the headset plays a short start-up (rings and a dial sweep out,
+  then the assistant says it is online and how many windows are open). Hold a 3D object with both hands to
+  scale and turn it like a hologram; let go with one hand and the other keeps it. In Walk mode the walls, floor,
+  ceiling and tables the room scan finds light up as a cyan grid for a few seconds, and again on “scan room”.
 - **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
   never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
   scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.

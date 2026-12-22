@@ -261,6 +261,37 @@ object Shaders {
             color = vec4(c, 1.0);
         }
     """
+    /** Arise HUD start-up: rings sweep out from the middle of the view and a ticked dial draws, then fade. */
+    const val BOOT = ES + PRECISION + """
+        uniform float uT; uniform float uAspect; in vec2 vUv; out vec4 color;
+        void main() {
+            vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) * 2.0;
+            float r = length(p);
+            float rings = 0.0;
+            for (int i = 0; i < 3; i++) {
+                float at = uT * 1.7 - float(i) * 0.28;
+                rings += step(0.0, at) * (1.0 - smoothstep(0.004, 0.014, abs(r - at)));
+            }
+            float turn = fract(atan(p.y, p.x) / 6.28318 + 0.25);
+            float dial = (1.0 - smoothstep(0.006, 0.018, abs(r - 0.42))) * step(turn, uT * 1.4);
+            float ticks = step(0.9, fract(turn * 48.0)) * (1.0 - smoothstep(0.02, 0.05, abs(r - 0.48))) * step(0.2, uT);
+            float k = (rings * 0.8 + dial * 0.9 + ticks * 0.6) * (1.0 - smoothstep(0.72, 1.0, uT));
+            color = vec4(vec3(0.30, 0.85, 1.0) * k, k);
+        }
+    """
+    /** A surface found by the room scan: a cyan grid every 25 cm with a brighter outline. */
+    const val GRID = ES + PRECISION + """
+        uniform vec2 uSize; uniform float uAlpha; in vec2 vUv; out vec4 color;
+        void main() {
+            vec2 m = vUv * uSize / 0.25;
+            vec2 g = abs(fract(m) - 0.5) / fwidth(m);
+            float grid = 1.0 - min(min(g.x, g.y), 1.0);
+            vec2 e = min(vUv, 1.0 - vUv) * uSize;
+            float edge = 1.0 - smoothstep(0.0, 0.02, min(e.x, e.y));
+            float a = (grid * 0.35 + edge * 0.8 + 0.04) * uAlpha;
+            color = vec4(vec3(0.30, 0.85, 1.0) * a, a);
+        }
+    """
     /** The soft shadow under a 3D object. */
     const val BLOB = ES + PRECISION + """
         uniform float uAlpha; in vec2 vUv; out vec4 color;

@@ -109,6 +109,9 @@ class Scene(
     val bodies: List<Body> = emptyList(),
     /** The Arise look: windows are near-black with a thin line round them. */
     val dark: Boolean = false,
+    /** Surfaces from the room scan, and how brightly their grid shows (0 hides it). */
+    val room: List<RoomSurface> = emptyList(),
+    val roomGlow: Float = 0f,
     /** The Arise HUD hologram layer on top of the dark look, and whether motion is reduced. */
     val holo: Boolean = false,
     val still: Boolean = false,
@@ -235,6 +238,9 @@ class XrRenderer(
     private lateinit var shadowProgram: Program
     private lateinit var solidProgram: Program
     private lateinit var blobProgram: Program
+    private lateinit var bootProgram: Program
+    private lateinit var gridProgram: Program
+    private var lastAspect = 1f
     private val cubeMesh = cube()
     private val sphereMesh = sphere()
     private val model = FloatArray(16)
@@ -323,6 +329,8 @@ class XrRenderer(
         shadowProgram = Program(Shaders.WORLD_VERTEX, Shaders.SHADOW)
         solidProgram = Program(Shaders.SOLID_VERTEX, Shaders.SOLID)
         blobProgram = Program(Shaders.WORLD_VERTEX, Shaders.BLOB)
+        bootProgram = Program(Shaders.SCREEN_VERTEX, Shaders.BOOT)
+        gridProgram = Program(Shaders.WORLD_VERTEX, Shaders.GRID)
         ready = true
         slots.values.forEach(::attach)
         pendingCamera?.let(::bindCamera)
@@ -398,6 +406,7 @@ class XrRenderer(
         val eyeWidth = rects?.get(0)?.width ?: width
         val eyeHeight = rects?.get(0)?.height ?: height
         val aspect = eyeWidth.toFloat() / eyeHeight
+        lastAspect = aspect
         updateWalk(eyeWidth, eyeHeight)
         // Read after the walk update, so the windows match the picture behind them.
         val pose = head()
@@ -587,6 +596,7 @@ class XrRenderer(
         glEnable(GL_BLEND)
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA) // premultiplied alpha everywhere
         // Far to near; the list order (focus) breaks ties.
+        drawRoom(s)
         drawBodyShadows(s)
         // Windows and 3D objects share one far-to-near order, so each covers what is behind it.
         val bodies = s.bodies.sortedByDescending { (it.position - headAt).length }
@@ -629,6 +639,12 @@ class XrRenderer(
         flatProgram.use()
         flatProgram.set("uColor", 0f, 0f, 0f, left * left)
         fullScreen(flatProgram)
+        if (s.holo) {
+            bootProgram.use()
+            bootProgram.set("uT", s.intro)
+            bootProgram.set("uAspect", lastAspect)
+            fullScreen(bootProgram)
+        }
     }
 
     /** Head-locked panels a little over a metre away, drawn once for each eye. */
@@ -878,6 +894,21 @@ class XrRenderer(
             }
         }
         glDisableVertexAttribArray(position)
+    }
+
+    /** The room scan's walls, floor, ceiling and tables light up as a hologram grid, then fade. */
+    private fun drawRoom(s: Scene) {
+        if (s.room.isEmpty() || s.roomGlow <= 0f) return
+        gridProgram.use()
+        gridProgram.set("uAlpha", s.roomGlow)
+        for (r in s.room) {
+            val x = r.xAxis * (r.extentX / 2)
+            val z = RoomMap.cross(r.normal, r.xAxis) * (r.extentZ / 2)
+            val c = r.center + r.normal * 0.01f
+            gridProgram.set("uSize", r.extentX, r.extentZ)
+            putQuad(c - x - z, c + x - z, c - x + z, c + x + z)
+            submitQuad(gridProgram)
+        }
     }
 
     /** A soft dark patch on the floor or table under each object, smaller and fainter the higher it is. */

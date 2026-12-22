@@ -2025,4 +2025,24 @@ class XrTest {
         world.handle(1, PointerPhase.UP, Ray(Vec3(0f, 0f, -0.2f), Vec3(0f, 0f, -1f)), null, 60)
         repeat(120) { world.step(1f / 60); assertTrue(world.bodies.single().position.z >= -2f + 0.12f - 1e-3f) }
     }
+
+    @Test fun twoHandsScaleAndTurnAHologram() {
+        val world = Physics()
+        world.gravity = false
+        val body = world.add(BodyShape.CUBE, Vec3(0f, 0f, 0f), Vec3(0f, 0f, -1f), distance = 1f)
+        val left = Ray(Vec3(0f, 0f, 0f), (body.position + Vec3(-0.05f, 0f, 0f)).normalized())
+        val right = Ray(Vec3(0f, 0f, 0f), (body.position + Vec3(0.05f, 0f, 0f)).normalized())
+        assertTrue(world.handle(1, PointerPhase.DOWN, left, null, 0))
+        assertTrue(world.handle(2, PointerPhase.DOWN, right, null, 0))
+        assertTrue(world.isTwoHanded(body.id))
+        // Spreading the hands to twice the gap doubles the size.
+        world.handle(1, PointerPhase.MOVE, Ray(Vec3(0f, 0f, 0f), (body.position + Vec3(-0.1f, 0f, 0f)).normalized()), null, 20)
+        world.handle(2, PointerPhase.MOVE, Ray(Vec3(0f, 0f, 0f), (body.position + Vec3(0.1f, 0f, 0f)).normalized()), null, 20)
+        assertEquals(body.size * 2, world.bodies.single().size, 0.03f)
+        // One hand lets go: no throw, the other still holds it.
+        assertTrue(world.handle(2, PointerPhase.UP, right, null, 40))
+        assertFalse(world.isTwoHanded(body.id))
+        assertTrue(world.isHolding(1))
+        assertEquals(0f, world.bodies.single().velocity.length, 1e-4f)
+    }
 }

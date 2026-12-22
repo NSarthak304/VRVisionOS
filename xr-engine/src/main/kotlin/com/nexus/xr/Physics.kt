@@ -43,6 +43,13 @@ class Physics {
     private val grips = HashMap<Int, Pair<Int, Float>>()
     /** Recent held positions, to work out the throw. */
     private val trail = HashMap<Int, ArrayDeque<Pair<Long, Vec3>>>()
+    /** Where each gripping pointer holds, for two-handed handling. */
+    private val points = HashMap<Int, Vec3>()
+    private val rays = HashMap<Int, Ray>()
+
+    /** A body held by two pointers: spreading them scales it, turning them turns it. */
+    private class TwoHand(val body: Int, val a: Int, val b: Int, val distance: Float, val turn: Float, val size: Float, val angle: Float)
+    private var twoHand: TwoHand? = null
 
     val bodies: List<Body> get() = list.toList()
     val isEmpty get() = list.isEmpty()
@@ -63,7 +70,7 @@ class Physics {
         return body
     }
 
-    fun clear() { list.clear(); grips.clear(); trail.clear() }
+    fun clear() { list.clear(); grips.clear(); trail.clear(); points.clear(); rays.clear(); twoHand = null }
 
     fun remove(id: Int) {
         list.removeAll { it.id == id }
@@ -97,6 +104,25 @@ class Physics {
             PointerPhase.DOWN -> {
                 val (body, t) = pick(ray) ?: return false
                 if (windowT != null && windowT < t) return false
+                // A second hand on a body already held turns it into a hologram to scale and turn.
+                val other = grips.entries.firstOrNull { it.value.first == body.id && it.key != pointer }?.key
+                if (other != null && twoHand == null) {
+                    // Both hands hold at the body's middle distance, so spreading them scales it evenly.
+                    val reach = (body.position - ray.origin).length
+                    grips[pointer] = body.id to reach
+                    val here = ray.origin + ray.direction.normalized() * reach
+                    points[pointer] = here
+                    val otherRay = rays[other]
+                    val there = if (otherRay == null) body.position else {
+                        val otherReach = (body.position - otherRay.origin).length
+                        grips[other] = body.id to otherReach
+                        otherRay.origin + otherRay.direction.normalized() * otherReach
+                    }
+                    points[other] = there
+                    val span = here - there
+                    twoHand = TwoHand(body.id, other, pointer, maxOf(span.length, 0.05f), kotlin.math.atan2(span.z, span.x), body.size, body.angle)
+                    return true
+                }
                 grips[pointer] = body.id to t
                 trail[body.id] = ArrayDeque()
                 replace(body.id) { it.copy(held = true, velocity = Vec3(0f, 0f, 0f), spin = 0f) }
@@ -109,14 +135,18 @@ class Physics {
                 return true
             }
             PointerPhase.UP -> {
+                if (endTwoHand(pointer)) return true
                 val (id, _) = grips.remove(pointer) ?: return false
+                points.remove(pointer)
                 val throwVelocity = throwOf(id)
                 replace(id) { it.copy(held = false, velocity = throwVelocity, spin = throwVelocity.length * 2f) }
                 trail.remove(id)
                 return true
             }
             PointerPhase.CANCEL -> {
+                if (endTwoHand(pointer)) return false
                 val (id, _) = grips.remove(pointer) ?: return false
+                points.remove(pointer)
                 replace(id) { it.copy(held = false) }
                 trail.remove(id)
                 return false
@@ -125,9 +155,36 @@ class Physics {
         }
     }
 
+    /** Letting go with one of two hands leaves the body in the other, without a throw. */
+    private fun endTwoHand(pointer: Int): Boolean {
+        val pair = twoHand ?: return false
+        if (pointer != pair.a && pointer != pair.b) return false
+        twoHand = null
+        grips.remove(pointer)
+        points.remove(pointer)
+        trail[pair.body]?.clear()
+        return true
+    }
+
+    /** How much bigger or smaller two hands have made a body. */
+    fun isTwoHanded(id: Int) = twoHand?.body == id
+
     private fun hold(pointer: Int, ray: Ray, nowMs: Long) {
         val (id, t) = grips[pointer] ?: return
         val target = ray.origin + ray.direction.normalized() * t
+        points[pointer] = target
+        rays[pointer] = ray
+        val pair = twoHand
+        if (pair != null && pair.body == id) {
+            val a = points[pair.a] ?: return
+            val b = points[pair.b] ?: return
+            val span = b - a
+            val size = (pair.size * span.length / pair.distance).coerceIn(MIN_SIZE, MAX_SIZE)
+            val angle = pair.angle - (kotlin.math.atan2(span.z, span.x) - pair.turn)
+            val middle = (a + b) * 0.5f
+            replace(id) { it.copy(size = size, angle = angle, position = Vec3(middle.x, maxOf(middle.y, floorY + size / 2), middle.z)) }
+            return
+        }
         val spot = Vec3(target.x, maxOf(target.y, floorY + 0.01f), target.z)
         replace(id) { it.copy(position = spot) }
         trail[id]?.let { path ->
@@ -252,5 +309,7 @@ class Physics {
         /** Bodies are a little easier to grab than their exact size. */
         const val PICK_GROW = 1.35f
         const val COLOURS = 6
+        const val MIN_SIZE = 0.08f
+        const val MAX_SIZE = 1.2f
     }
 }

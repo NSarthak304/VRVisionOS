@@ -867,9 +867,10 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         controller.freeResize = settings.freeResize
         if (timerEnd != 0L && SystemClock.elapsedRealtime() >= timerEnd) ring()
         if (halted == null) checkReminders(now)
-        if (introAt == 0L) introAt = now
-        // A slow phone skips the opening animation.
-        val intro = if (still || level >= PerformanceGovernor.MAX_LEVEL) 1f else ((now - introAt) / INTRO_MS).coerceIn(0f, 1f)
+        if (introAt == 0L) { introAt = now; greetLater() }
+        // A slow phone skips the opening animation. The Arise HUD's start-up takes a little longer.
+        val introMs = if (settings.ariseLook && settings.holoEffects) BOOT_MS else INTRO_MS
+        val intro = if (still || level >= PerformanceGovernor.MAX_LEVEL) 1f else ((now - introAt) / introMs).coerceIn(0f, 1f)
         if (level != loggedLevel) {
             loggedLevel = level
             Log.i("NexusXR", "Performance level $level at ${renderer.fps} FPS")
@@ -1102,6 +1103,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 windows.windows.filter { controller.isHeld(it.id) }.map { it.id },
             bodies = bodies, dark = settings.ariseLook,
             holo = settings.ariseLook && settings.holoEffects, still = still,
+            room = if (roomGlowNow(now) > 0f) walking?.room?.surfaces ?: emptyList() else emptyList(), roomGlow = roomGlowNow(now),
             grounds = bodies.associate { it.id to physics.supportUnder(it.position, it.radius) }
         )
     }
@@ -1521,6 +1523,29 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 .filter { it.isNotBlank() }.joinToString("   ")
         }
         return listOf(SceneMessage(hudText, 0x99000000.toInt(), 0.86f, scale = 0.55f, lines = 1, dots = true, outline = 0x994DD9FF.toInt()))
+    }
+
+    /** Once started, the assistant says it is ready and what is open. */
+    private fun greetLater() {
+        if (!settings.ariseLook) return
+        gl.postDelayed({
+            if (isFinishing) return@postDelayed
+            val open = windows.windows.count { !it.app.isFixture && it.app != AppType.HOME }
+            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            val part = getString(when (hour) { in 5..11 -> R.string.greet_morning; in 12..17 -> R.string.greet_afternoon; else -> R.string.greet_evening })
+            say(getString(R.string.greet_ready, part) + " " + resources.getQuantityString(R.plurals.greet_open, open, open), 4500)
+        }, BOOT_MS.toLong())
+    }
+
+    /** When the room grid last lit up; it lights again whenever the scan finds a new surface in Walk mode. */
+    private var roomGlowAt = 0L
+    private var roomSeen = 0
+
+    private fun roomGlowNow(now: Long): Float {
+        val room = walking?.room?.takeIf { settings.mode == XrSettings.MODE_WALK && settings.ariseLook && settings.holoEffects } ?: return 0f
+        if (room.surfaces.size > roomSeen) { roomSeen = room.surfaces.size; roomGlowAt = now }
+        val age = (now - roomGlowAt) / ROOM_GLOW_MS
+        return if (roomGlowAt == 0L || age >= 1f) 0f else (1f - age) * (1f - age) * 0.9f
     }
 
     private var hudReadAt = 0L
@@ -3462,6 +3487,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             return say(getString(R.string.room_needs_walk), 7000)
         }
         val room = tracking.room
+        roomGlowAt = SystemClock.uptimeMillis()
         say(getString(
             R.string.room_summary, room.walls.size, room.floorArea,
             getString(if (room.hasCeiling) R.string.room_ceiling_yes else R.string.room_ceiling_no)
@@ -3623,6 +3649,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         /** How solid the caption's background is: clear, soft, solid. */
         private val CAPTION_FILL = intArrayOf(0x30, 0x90, 0xE8)
         const val INTRO_MS = 1600f
+        const val BOOT_MS = 2400f
+        const val ROOM_GLOW_MS = 4500f
         private const val STALL_FRAMES = 20
         private const val SURFACE_GAP_MS = 150L
         private const val QUIET_RESTART_MS = 5000L

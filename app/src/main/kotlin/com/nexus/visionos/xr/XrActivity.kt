@@ -980,7 +980,11 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             pointers.values.any {
                 (it.phase == PointerPhase.DOWN || it.phase == PointerPhase.MOVE) && !controller.isCapturing(it.handId) && !physics.isHolding(it.handId)
             }
-        if (emptyPinch.update(idlePinch, now)) { feedback.click(); homeHere() }
+        // With anime effects the held pinch opens the skill wheel instead; Home is its centre button.
+        if (emptyPinch.update(idlePinch, now)) {
+            feedback.click()
+            if (settings.animeEffects) toggleInFront(AppType.SKILLS, orientation) else homeHere()
+        }
         checkCameraLight(now)
         recording?.let {
             val seconds = (SystemClock.elapsedRealtime() - it.startedAt) / 1000
@@ -1103,6 +1107,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 windows.windows.filter { controller.isHeld(it.id) }.map { it.id },
             bodies = bodies, dark = settings.ariseLook,
             holo = settings.ariseLook && settings.holoEffects, still = still,
+            burst = burstNow(now), burstKind = burstKind, cel = settings.animeEffects,
             room = if (roomGlowNow(now) > 0f) walking?.room?.surfaces ?: emptyList() else emptyList(), roomGlow = roomGlowNow(now),
             grounds = bodies.associate { it.id to physics.supportUnder(it.position, it.radius) }
         )
@@ -2282,6 +2287,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         if (seen == null || seen.minimized) {
             stats.opens++
             feedback.opened()
+            if (!app.isFixture) burst(BURST_SPEED)
         }
         windows.open(app, yawOf(look), pitchOf(look))
         // Bigger keys are easier to look at one by one in a VR Box.
@@ -3231,6 +3237,8 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             Act.ADD_CUBE -> addObject(BodyShape.CUBE)
             Act.ADD_SPHERE -> addObject(BodyShape.SPHERE)
             Act.CLEAR_OBJECTS -> clearObjects()
+            Act.SHOW_STATUS -> open(AppType.STATUS)
+            Act.SKILL_WHEEL -> toggleInFront(AppType.SKILLS, look())
             Act.NEXT_SCENE -> { settings.scene = Places.next(this, settings.scene); settings.passthrough = false; settingsChanged() }
             Act.START_RECORDING -> { if (recording != null) return false; toggleRecording(); return recording != null }
             Act.STOP_RECORDING -> { if (recording == null) return false; toggleRecording() }
@@ -3397,6 +3405,40 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun nextMode() = setMode((settings.mode + 1) % 3)
+
+    override fun doAct(act: Act) = perform(VoiceCommand.Do(act), act.name.lowercase().replace('_', ' '))
+
+    override fun summonHome() = homeHere()
+
+    override fun closeApp(app: AppType) { windows.find(app)?.let { windows.close(it.id) } }
+
+    override fun completeQuest(rank: Rank) {
+        val before = Quests.level(settings.xp).first
+        settings.xp = settings.xp + rank.xp
+        val after = Quests.level(settings.xp).first
+        if (after > before) {
+            burst(BURST_LEVEL)
+            feedback.opened()
+            say(getString(R.string.level_up, after), 4000)
+        } else say(getString(R.string.quest_done, rank.xp, rank.name), 3000)
+    }
+
+    /** Starts a short full-view effect: speed lines as an app opens, or a level-up burst. */
+    private fun burst(kind: Int) {
+        if (!settings.animeEffects || settings.reduceMotion) return
+        if (kind == BURST_SPEED && burstKind == BURST_LEVEL && SystemClock.uptimeMillis() - burstAt < BURST_MS[BURST_LEVEL]) return
+        burstKind = kind
+        burstAt = SystemClock.uptimeMillis()
+    }
+
+    private var burstKind = BURST_SPEED
+    private var burstAt = 0L
+
+    private fun burstNow(now: Long): Float {
+        if (burstAt == 0L) return -1f
+        val t = (now - burstAt) / BURST_MS[burstKind].toFloat()
+        return if (t >= 1f) -1f else t
+    }
 
     override fun setAriseLook(on: Boolean) {
         if (on == settings.ariseLook) return
@@ -3651,6 +3693,9 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
         const val INTRO_MS = 1600f
         const val BOOT_MS = 2400f
         const val ROOM_GLOW_MS = 4500f
+        const val BURST_SPEED = 0
+        const val BURST_LEVEL = 1
+        val BURST_MS = longArrayOf(320L, 1400L)
         private const val STALL_FRAMES = 20
         private const val SURFACE_GAP_MS = 150L
         private const val QUIET_RESTART_MS = 5000L

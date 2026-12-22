@@ -128,6 +128,14 @@ interface Shell {
     fun setMode(mode: Int)
     /** Switches between the Arise look and the visionOS glass; open windows are rebuilt in it. */
     fun setAriseLook(on: Boolean)
+    /** Runs one action as if it had been said. */
+    fun doAct(act: com.nexus.xr.Act)
+    /** Brings Home in front of the viewer. */
+    fun summonHome()
+    /** Closes the window of [app], if one is open. */
+    fun closeApp(app: AppType)
+    /** A finished quest earns its rank's experience; a new level is celebrated. */
+    fun completeQuest(rank: com.nexus.xr.Rank)
     /** 3D objects: only these feel gravity. */
     fun addObject(shape: com.nexus.xr.BodyShape)
     fun clearObjects()
@@ -226,6 +234,8 @@ val APP_INFO: Map<AppType, AppInfo> = listOf(
     AppInfo(AppType.VOICE, R.string.app_voice, R.drawable.ic_ui_mic, colours(0xFFB69CFF, 0xFF5A35B5)),
     AppInfo(AppType.STORE, R.string.app_store, R.drawable.ic_ui_store, colours(0xFF7FD7FF, 0xFF3D5AFE)),
     AppInfo(AppType.OBJECTS, R.string.app_objects, R.drawable.ic_ui_objects, colours(0xFFFFB36B, 0xFF7C4DFF)),
+    AppInfo(AppType.STATUS, R.string.app_status, R.drawable.ic_ui_star, colours(0xFF7FE8FF, 0xFF1E5EFF)),
+    AppInfo(AppType.SKILLS, R.string.app_skills, R.drawable.ic_ui_center, colours(0xFFFF8AD8, 0xFF6A2CF0)),
     AppInfo(AppType.NATIVE_APPS, R.string.app_native_apps, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
     AppInfo(AppType.NATIVE, R.string.app_native_window, R.drawable.ic_ui_launcher, colours(0xFF8BE28B, 0xFF23724A)),
     AppInfo(AppType.DOCK, R.string.app_dock, R.drawable.ic_ui_launcher, colours(0xFF8FA8D8, 0xFF50659A))

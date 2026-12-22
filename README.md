@@ -216,6 +216,11 @@ flowchart LR
   then the assistant says it is online and how many windows are open). Hold a 3D object with both hands to
   scale and turn it like a hologram; let go with one hand and the other keeps it. In Walk mode the walls, floor,
   ceiling and tables the room scan finds light up as a cyan grid for a few seconds, and again on “scan room”.
+- **Anime touches:** tasks become ranked quests (E to S); clearing one earns experience, and a new level plays a
+  golden burst. The **Status** window shows your level, an experience bar and the system's stats. A held pinch
+  on empty space opens the **Skill wheel** (lock, bring here, clear view, status, Home, scene, record, add cube,
+  gravity). Apps open with a quick rush of speed lines, and 3D objects are cel-shaded with an outline. **Anime
+  effects** turns them off; Reduce motion stops the bursts. Say “status” or “skills”.
 - **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
   never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
   scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.

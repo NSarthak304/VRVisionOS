@@ -41,7 +41,7 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         listOf(
             listOf(app(AppType.TASKS), app(AppType.CALENDAR), app(AppType.WEATHER), app(AppType.PAINT), app(AppType.NATIVE_APPS)),
             listOf(app(AppType.STORE), app(AppType.OBJECTS), app(AppType.CONVERTER), app(AppType.GAMES), app(AppType.VOICE)),
-            listOf(app(AppType.TUTORIAL), app(AppType.SPACES), app(AppType.CHECKUP), app(AppType.KEYBOARD), exit)
+            listOf(app(AppType.TUTORIAL), app(AppType.SPACES), app(AppType.CHECKUP), app(AppType.STATUS), app(AppType.SKILLS), exit)
         )
     )
     var page = 0
@@ -356,6 +356,9 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
             switchOption(R.string.arise_look, { settings.ariseLook }) { shell.setAriseLook(!settings.ariseLook) }
             switchOption(R.string.holo_effects, { settings.holoEffects }) { settings.holoEffects = !settings.holoEffects }
             switchOption(R.string.hud_readout, { settings.hudReadout }) { settings.hudReadout = !settings.hudReadout }
+        }
+        row(height = context.px(46)) {
+            switchOption(R.string.anime_effects, { settings.animeEffects }) { settings.animeEffects = !settings.animeEffects }
         }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {

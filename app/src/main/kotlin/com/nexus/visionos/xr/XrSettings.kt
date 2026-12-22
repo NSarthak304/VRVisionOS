@@ -142,6 +142,10 @@ class XrSettings(context: Context) {
     /** Arise HUD: hologram edges, scan lines and the readout along the top of the view. */
     var holoEffects by Bool(true)
     var hudReadout by Bool(true)
+    /** Anime touches: level-up bursts, speed lines when apps open, cel-shaded 3D objects, the skill wheel. */
+    var animeEffects by Bool(true)
+    /** Experience from finished quests. */
+    var xp by Number(0, 0..10_000_000)
     /** Resize corners appear only on the window being looked at. */
     var hideCorners by Bool(true)
     var poke by Bool(false)

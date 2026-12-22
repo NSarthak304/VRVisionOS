@@ -112,6 +112,8 @@ enum class Act(val group: String, vararg val phrases: String) {
     ADD_CUBE("view", "add cube", "add a cube", "new cube"),
     ADD_SPHERE("view", "add ball", "add a ball", "add sphere", "add a sphere", "new ball"),
     CLEAR_OBJECTS("view", "clear objects", "remove objects", "remove all objects"),
+    SHOW_STATUS("view", "status", "show status", "status window", "my level"),
+    SKILL_WHEEL("view", "skills", "skill wheel", "open skills"),
 
     // Capture and system
     START_RECORDING("system", "start recording", "record video"),
@@ -372,6 +374,8 @@ class VoiceCommands(private val confirmWindowMs: Long = 20_000) {
             AppType.GAMES to set("games", "game"),
             AppType.STORE to set("app store", "store", "play store", "f droid"),
             AppType.OBJECTS to set("3d objects", "objects", "3d", "shapes"),
+            AppType.STATUS to set("status window", "stats"),
+            AppType.SKILLS to set("skill wheel", "skills menu"),
             AppType.WEATHER to set("weather"),
             AppType.VOICE to set("voice", "voice control"),
             AppType.ASSISTANT to set("assistant")

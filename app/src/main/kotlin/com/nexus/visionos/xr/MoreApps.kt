@@ -67,8 +67,11 @@ internal fun tasksApp(context: Context, shell: Shell): SpatialApp {
         if (tasks.isEmpty()) list.text(context.getString(R.string.tasks_empty), 13f)
         tasks.forEachIndexed { index, task ->
             list.row(height = context.px(48)) {
-                val button = key((if (task.done) "✓  " else "○  ") + task.text, 5f) {
+                val rank = com.nexus.xr.Quests.rank(task.text)
+                val tag = if (shell.settings.animeEffects) "[${rank.name}]  " else ""
+                val button = key((if (task.done) "✓  " else "○  ") + tag + task.text, 5f) {
                     TaskStore.save(context, tasks.mapIndexed { i, t -> if (i == index) Task(t.text, !t.done) else t })
+                    if (!task.done) shell.completeQuest(rank)
                 }
                 button.alpha = if (task.done) 0.6f else 1f
                 button.gravity = Gravity.CENTER_VERTICAL or Gravity.START

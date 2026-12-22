@@ -2045,4 +2045,14 @@ class XrTest {
         assertTrue(world.isHolding(1))
         assertEquals(0f, world.bodies.single().velocity.length, 1e-4f)
     }
+
+    @Test fun tasksBecomeRankedQuestsThatLevelYouUp() {
+        assertEquals(Rank.E, Quests.rank("call mum"))
+        assertEquals(Rank.S, Quests.rank("finish the quarterly project report for the team, urgent"))
+        assertTrue(Quests.rank("prepare slides") > Quests.rank("buy milk"))
+        assertEquals(Triple(1, 0, 60), Quests.level(0))
+        assertEquals(Triple(2, 0, 120), Quests.level(60))
+        assertEquals(Triple(3, 20, 180), Quests.level(200))
+        assertEquals(VoiceCommand.Do(Act.SHOW_STATUS), VoiceCommands().parse("status"))
+    }
 }

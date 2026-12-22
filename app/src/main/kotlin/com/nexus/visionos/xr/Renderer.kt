@@ -112,6 +112,11 @@ class Scene(
     /** Surfaces from the room scan, and how brightly their grid shows (0 hides it). */
     val room: List<RoomSurface> = emptyList(),
     val roomGlow: Float = 0f,
+    /** A full-view anime effect in progress (0 to 1, negative for none): speed lines (0) or a level-up (1). */
+    val burst: Float = -1f,
+    val burstKind: Int = 0,
+    /** Cel-shaded 3D objects with a dark outline. */
+    val cel: Boolean = false,
     /** The Arise HUD hologram layer on top of the dark look, and whether motion is reduced. */
     val holo: Boolean = false,
     val still: Boolean = false,
@@ -240,6 +245,7 @@ class XrRenderer(
     private lateinit var blobProgram: Program
     private lateinit var bootProgram: Program
     private lateinit var gridProgram: Program
+    private lateinit var burstProgram: Program
     private var lastAspect = 1f
     private val cubeMesh = cube()
     private val sphereMesh = sphere()
@@ -331,6 +337,7 @@ class XrRenderer(
         blobProgram = Program(Shaders.WORLD_VERTEX, Shaders.BLOB)
         bootProgram = Program(Shaders.SCREEN_VERTEX, Shaders.BOOT)
         gridProgram = Program(Shaders.WORLD_VERTEX, Shaders.GRID)
+        burstProgram = Program(Shaders.SCREEN_VERTEX, Shaders.BURST)
         ready = true
         slots.values.forEach(::attach)
         pendingCamera?.let(::bindCamera)
@@ -607,11 +614,20 @@ class XrRenderer(
             drawWindow(s, win, w, h, blurred)
         }
         while (next < bodies.size) drawBody(bodies[next++])
+        celOutline = false
 
         if (s.occlusion && s.passthrough && hasCameraPicture) drawHandOcclusion(s, aspect)
         glEnable(GL_BLEND)
         drawHands(s, aspect)
 
+        if (s.burst >= 0f) {
+            glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA)
+            burstProgram.use()
+            burstProgram.set("uT", s.burst)
+            burstProgram.set("uKind", s.burstKind)
+            burstProgram.set("uAspect", lastAspect)
+            fullScreen(burstProgram)
+        }
         if (s.intro < 1f) drawIntro(s)
         drawMessages(s, q, aspect, eyeOffset)
 
@@ -929,9 +945,19 @@ class XrRenderer(
         }
     }
 
+    private var celOutline = false
+
     private fun drawBody(b: Body) {
+        if (scene.cel && !celOutline) {
+            // Anime outline: the far side of a slightly bigger copy, in near-black, drawn first.
+            celOutline = true
+            drawBody(b.copy(size = b.size * 1.07f))
+            celOutline = false
+        }
         val mesh = if (b.shape == BodyShape.CUBE) cubeMesh else sphereMesh
         solidProgram.use()
+        solidProgram.set("uCel", if (scene.cel) 1f else 0f)
+        solidProgram.set("uOutline", if (celOutline) 1f else 0f)
         solidProgram.matrix("uViewProjection", viewProjection)
         Matrix.setIdentityM(model, 0)
         Matrix.translateM(model, 0, b.position.x, b.position.y, b.position.z)

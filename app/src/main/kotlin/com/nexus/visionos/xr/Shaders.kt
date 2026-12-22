@@ -246,11 +246,25 @@ object Shaders {
      * away are dropped, which is all the hidden-surface removal a convex shape needs.
      */
     const val SOLID = ES + PRECISION + """
-        uniform vec3 uColour; uniform vec3 uEye; uniform float uGlow; in vec3 vNormal; in vec3 vWorld; out vec4 color;
+        uniform vec3 uColour; uniform vec3 uEye; uniform float uGlow; uniform float uCel; uniform float uOutline;
+        in vec3 vNormal; in vec3 vWorld; out vec4 color;
         void main() {
             vec3 n = normalize(vNormal);
             vec3 v = normalize(uEye - vWorld);
+            if (uOutline > 0.5) {
+                // Only the far side of the bigger copy shows, as a rim round the body.
+                if (dot(n, v) > 0.02) discard;
+                color = vec4(0.03, 0.03, 0.05, 1.0);
+                return;
+            }
             if (dot(n, v) < -0.02) discard;
+            if (uCel > 0.5) {
+                vec3 lc = normalize(vec3(0.3, 0.9, 0.4));
+                float band = dot(n, lc) > 0.45 ? 1.0 : (dot(n, lc) > -0.1 ? 0.72 : 0.48);
+                float shine = pow(max(dot(n, normalize(lc + v)), 0.0), 60.0) > 0.5 ? 0.35 : 0.0;
+                color = vec4(uColour * band + vec3(shine) + vec3(0.65, 0.88, 1.0) * uGlow * 0.4, 1.0);
+                return;
+            }
             vec3 l = normalize(vec3(0.3, 0.9, 0.4));
             float diffuse = max(dot(n, l), 0.0);
             float sky = 0.5 + 0.5 * n.y;
@@ -290,6 +304,32 @@ object Shaders {
             float edge = 1.0 - smoothstep(0.0, 0.02, min(e.x, e.y));
             float a = (grid * 0.35 + edge * 0.8 + 0.04) * uAlpha;
             color = vec4(vec3(0.30, 0.85, 1.0) * a, a);
+        }
+    """
+    /**
+     * Anime moments over the whole view: speed lines rushing out from the middle as an app opens (kind 0),
+     * or a golden burst of rays and a ring for a level-up (kind 1).
+     */
+    const val BURST = ES + PRECISION + """
+        uniform float uT; uniform int uKind; uniform float uAspect; in vec2 vUv; out vec4 color;
+        float hash(float x) { return fract(sin(x * 91.7) * 43758.5453); }
+        void main() {
+            vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) * 2.0;
+            float r = length(p);
+            float turn = atan(p.y, p.x) / 6.28318 + 0.5;
+            float slot = floor(turn * 90.0);
+            float lit = step(0.55, hash(slot));
+            float fade = 1.0 - uT;
+            if (uKind == 0) {
+                // Lines only round the edge of the view, so the middle stays clear.
+                float a = lit * smoothstep(0.55, 1.1, r) * fade * 0.55;
+                color = vec4(vec3(a), a);
+            } else {
+                float rays = lit * smoothstep(0.2, 0.9, r) * (1.0 - smoothstep(uT * 2.2, uT * 2.2 + 0.3, r));
+                float ring = 1.0 - smoothstep(0.0, 0.03, abs(r - uT * 1.4));
+                float a = (rays * 0.45 + ring * 0.8) * fade;
+                color = vec4(vec3(1.0, 0.82, 0.35) * a, a);
+            }
         }
     """
     /** The soft shadow under a 3D object. */

@@ -51,6 +51,8 @@ fun buildApp(context: Context, type: AppType, shell: Shell, item: DragItem? = nu
     AppType.GAMES -> gamesApp(context)
     AppType.STORE -> storeApp(context, shell)
     AppType.OBJECTS -> objectsApp(context, shell)
+    AppType.STATUS -> statusApp(context, shell)
+    AppType.SKILLS -> skillsApp(context, shell)
     AppType.WEATHER -> weatherApp(context, shell)
     AppType.VOICE -> voiceApp(context, shell)
     AppType.NATIVE_APPS -> nativeLibrary(context, shell)

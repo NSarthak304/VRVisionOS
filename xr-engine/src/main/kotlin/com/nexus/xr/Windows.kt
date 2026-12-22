@@ -12,11 +12,15 @@ enum class AppType {
     STORE,
     /** Solid 3D shapes that feel gravity; windows never do. */
     OBJECTS,
+    /** Anime-style status screen: level, experience and the phone's stats. */
+    STATUS,
+    /** A round menu of favourite actions. */
+    SKILLS,
     /** The taskbar under the windows. */
     DOCK;
 
     /** Part of the room, not an app window: never the window in use, never saved or rearranged. */
-    val isFixture get() = this == KEYBOARD || this == DOCK
+    val isFixture get() = this == KEYBOARD || this == DOCK || this == SKILLS
 }
 
 /** A flat window on a sphere around the user, always facing the centre. */
@@ -495,6 +499,8 @@ class WindowManager(
         AppType.PRACTICE, AppType.CHECKUP -> 0.9f to 0.78f
         AppType.STORE -> 0.95f to 0.85f
         AppType.OBJECTS -> 0.75f to 0.55f
+        AppType.STATUS -> 0.8f to 0.7f
+        AppType.SKILLS -> 0.7f to 0.7f
         else -> 0.9f to 0.65f
     }
 

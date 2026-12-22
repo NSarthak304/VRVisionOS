@@ -21,12 +21,12 @@ Float glass-like windows in your camera view or immersive virtual places. Reach 
 </div>
 
 <!-- LATEST-RELEASE:START -->
-**Latest version: [v0.1.28-dev](https://github.com/NSarthak304/VRVisionOS/releases/tag/v0.1.28-dev)** · released 2026-12-21
+**Latest version: [v0.1.41-dev](https://github.com/NSarthak304/VRVisionOS/releases/tag/v0.1.41-dev)** · released 2026-12-22
 
 | File | Size |
 | --- | --- |
-| [AriseVR-0.1.28.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.28-dev/AriseVR-0.1.28.aab) | 21.2 MB |
-| [AriseVR-0.1.28.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.28-dev/AriseVR-0.1.28.apk) | 46.6 MB |
+| [AriseVR-0.1.41.aab](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.41-dev/AriseVR-0.1.41.aab) | 21.3 MB |
+| [AriseVR-0.1.41.apk](https://github.com/NSarthak304/VRVisionOS/releases/download/v0.1.41-dev/AriseVR-0.1.41.apk) | 46.8 MB |
 
 The app checks this page for a newer release every time it opens.
 <!-- LATEST-RELEASE:END -->
@@ -317,7 +317,7 @@ Pure logic tests: `./run-core-tests.sh`.
 <!-- RELEASE-SCREENSHOTS:START -->
 ## Screenshots
 
-Screenshots from the **v0.1.28-dev** release. Select any image to open it at full size.
+Screenshots from the **v0.1.41-dev** release. Select any image to open it at full size.
 
 ### Apps · 19 screenshots
 

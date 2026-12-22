@@ -1101,6 +1101,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             lookedAt = controller.hovered().mapTo(HashSet()) { it.windowId } +
                 windows.windows.filter { controller.isHeld(it.id) }.map { it.id },
             bodies = bodies, dark = settings.ariseLook,
+            holo = settings.ariseLook && settings.holoEffects, still = still,
             grounds = bodies.associate { it.id to physics.supportUnder(it.position, it.radius) }
         )
     }
@@ -1504,9 +1505,26 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
                 lines = settings.captionLines + 1
             )
         )
-        return title + badges.filter { it.first.visibility == View.VISIBLE }
+        return title + hudReadout() + badges.filter { it.first.visibility == View.VISIBLE }
             .map { (badge, tint, height) -> SceneMessage(badge.text.toString(), tint, height, scale = size) } + heard
     }
+
+    /** The Arise HUD's readout along the top of the view: time, battery, mode and the AI that answers. */
+    private fun hudReadout(): List<SceneMessage> {
+        if (!settings.ariseLook || !settings.hudReadout) return emptyList()
+        val now = SystemClock.uptimeMillis()
+        if (now - hudReadAt > 15_000 || hudText.isEmpty()) {
+            hudReadAt = now
+            val battery = getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            val time = android.text.format.DateFormat.getTimeFormat(this).format(java.util.Date())
+            hudText = listOf(time, "$battery%", modeName(this, settings.mode).uppercase(), aiLabel().substringBefore(" ·").uppercase())
+                .filter { it.isNotBlank() }.joinToString("   ")
+        }
+        return listOf(SceneMessage(hudText, 0x99000000.toInt(), 0.86f, scale = 0.55f, lines = 1, dots = true, outline = 0x994DD9FF.toInt()))
+    }
+
+    private var hudReadAt = 0L
+    private var hudText = ""
 
     override fun startDragFit() {
         stereo = true

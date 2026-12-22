@@ -139,6 +139,9 @@ class XrSettings(context: Context) {
     var noTitleStrip by Bool(true)
     /** The Arise look (black, white and red, dot-matrix numbers). Off brings back the visionOS glass. */
     var ariseLook by Bool(true)
+    /** Arise HUD: hologram edges, scan lines and the readout along the top of the view. */
+    var holoEffects by Bool(true)
+    var hudReadout by Bool(true)
     /** Resize corners appear only on the window being looked at. */
     var hideCorners by Bool(true)
     var poke by Bool(false)

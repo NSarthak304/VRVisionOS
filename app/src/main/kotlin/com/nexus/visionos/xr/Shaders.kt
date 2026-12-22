@@ -152,6 +152,7 @@ object Shaders {
     const val GLASS = ES + PRECISION + ROUNDED + """
         uniform sampler2D uBlur; uniform vec2 uViewport; uniform vec2 uSize; uniform float uRadius;
         uniform int uQuality; uniform float uFocus; uniform float uAlpha; uniform float uDark;
+        uniform float uHolo; uniform float uTime; uniform float uStill;
         in vec2 vUv; out vec4 color;
         void main() {
             float d = rounded(vUv, uSize, uRadius);
@@ -183,7 +184,22 @@ object Shaders {
             if (uDark > 0.5) {
                 // Arise: near-black with a hint of what is behind, an even thin grey line, white when in use.
                 base = mix(base, vec3(0.035, 0.035, 0.04), 0.86);
-                base += line * (0.20 + uFocus * 0.55) + uFocus * 0.02;
+                if (uHolo > 0.5) {
+                    // Arise HUD: a cyan hologram edge, brighter brackets at the corners, an inner glow,
+                    // faint scan lines and a slow sweep. Glow stays on the edges so text keeps its contrast.
+                    vec3 cyan = vec3(0.30, 0.85, 1.0);
+                    vec2 pc = abs(p) - (uSize * 0.5 - 0.075);
+                    float corner = step(0.0, pc.x) * step(0.0, pc.y);
+                    float inner = smoothstep(-0.035, 0.0, d);
+                    float scan = 0.010 * step(0.5, fract(vUv.y * uSize.y * 160.0));
+                    float sweep = uStill > 0.5 ? 0.0 : 0.035 * exp(-pow((fract(vUv.y + uTime * 0.12) - 0.5) * 18.0, 2.0));
+                    base += cyan * (line * (0.30 + 0.50 * corner + uFocus * 0.40) + inner * inner * 0.09 + scan + sweep);
+                    // A window flickers in as it opens, like a projection warming up.
+                    float flicker = 0.78 + 0.22 * step(0.5, fract(uTime * 23.0));
+                    if (uStill < 0.5) base *= mix(flicker, 1.0, smoothstep(0.55, 1.0, uAlpha));
+                } else {
+                    base += line * (0.20 + uFocus * 0.55) + uFocus * 0.02;
+                }
             } else {
                 base += line * (0.10 + 0.42 * lit) + pow(edge, 3.0) * 0.08 * (0.4 + lit);
                 if (uQuality > 0) base += 0.075 * smoothstep(0.30, 0.0, abs(vUv.x * 0.55 + (1.0 - vUv.y) - 0.30));

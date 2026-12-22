@@ -127,6 +127,8 @@
     <string name="compact_bars">Simple window bars</string>
     <string name="title_strips">Title strips</string>
     <string name="arise_look">Arise look</string>
+    <string name="holo_effects">Hologram effects</string>
+    <string name="hud_readout">HUD readout</string>
     <string name="arise_look_on">Arise look on: black, white and red, with dot-matrix numbers.</string>
     <string name="arise_look_off">Glass look on: the calm visionOS style.</string>
     <string name="hide_corners">Corners on look</string>

@@ -354,6 +354,8 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         }
         row(height = context.px(46)) {
             switchOption(R.string.arise_look, { settings.ariseLook }) { shell.setAriseLook(!settings.ariseLook) }
+            switchOption(R.string.holo_effects, { settings.holoEffects }) { settings.holoEffects = !settings.holoEffects }
+            switchOption(R.string.hud_readout, { settings.hudReadout }) { settings.hudReadout = !settings.hudReadout }
         }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {

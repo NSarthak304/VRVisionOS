@@ -480,7 +480,7 @@ internal class BracketDrawable(private val density: Float) : Drawable() {
     override fun draw(canvas: Canvas) {
         val b = RectF(bounds)
         val arm = (6 * density + progress * minOf(b.width(), b.height()) * 0.35f)
-        line.color = android.animation.ArgbEvaluator().evaluate(progress, 0x99FFFFFF.toInt(), 0xFF7FC4FF.toInt()) as Int
+        line.color = android.animation.ArgbEvaluator().evaluate(progress, 0x99FFFFFF.toInt(), if (Look.arise) 0xFF4DD9FF.toInt() else 0xFF7FC4FF.toInt()) as Int
         fun corner(x: Float, y: Float, dx: Float, dy: Float) {
             canvas.drawLine(x, y, x + dx * arm, y, line)
             canvas.drawLine(x, y, x, y + dy * arm, line)

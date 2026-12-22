@@ -49,7 +49,9 @@ private val CURSOR_COLOURS = arrayOf(
  */
 data class SceneMessage(
     val text: String, val tint: Int, val height: Float,
-    val scale: Float = 1f, val spot: CaptionSpot? = null, val inset: Float = 0f, val lines: Int = 4
+    val scale: Float = 1f, val spot: CaptionSpot? = null, val inset: Float = 0f, val lines: Int = 4,
+    /** Dot-matrix type and a thin coloured outline, for the Arise HUD readout. */
+    val dots: Boolean = false, val outline: Int = 0
 )
 
 /** Immutable description of one frame, built on the main thread. */
@@ -107,6 +109,9 @@ class Scene(
     val bodies: List<Body> = emptyList(),
     /** The Arise look: windows are near-black with a thin line round them. */
     val dark: Boolean = false,
+    /** The Arise HUD hologram layer on top of the dark look, and whether motion is reduced. */
+    val holo: Boolean = false,
+    val still: Boolean = false,
     val grounds: Map<Int, Float> = emptyMap()
 )
 
@@ -659,7 +664,10 @@ class XrRenderer(
     }
 
     private fun label(message: SceneMessage): Label {
-        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textSize = 34f }
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = -1; textSize = 34f
+            if (message.dots) { typeface = Look.dots(view.context); letterSpacing = 0.08f; color = 0xFFBFF0FF.toInt() }
+        }
         val caption = message.spot != null
         val room = (if (caption) CAPTION_PIXELS else MESSAGE_PIXELS) - 56
         val widest = message.text.split('\n').maxOf { Layout.getDesiredWidth(it, paint) }
@@ -674,6 +682,10 @@ class XrRenderer(
         val texture = textTexture(w, h) { canvas, _ ->
             val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = message.tint }
             canvas.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 30f, 30f, fill)
+            if (message.outline != 0) {
+                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3f; color = message.outline }
+                canvas.drawRoundRect(1.5f, 1.5f, w - 1.5f, h - 1.5f, 28f, 28f, edge)
+            }
             canvas.translate(28f, 16f)
             layout.draw(canvas)
         }
@@ -696,6 +708,9 @@ class XrRenderer(
         glassProgram.set("uFocus", focus)
         glassProgram.set("uAlpha", alpha)
         glassProgram.set("uDark", if (s.dark) 1f else 0f)
+        glassProgram.set("uHolo", if (s.holo) 1f else 0f)
+        glassProgram.set("uStill", if (s.still) 1f else 0f)
+        glassProgram.set("uTime", (android.os.SystemClock.uptimeMillis() % 600_000L) / 1000f)
     }
 
     private fun drawWindow(s: Scene, win: SpatialWindow, viewportW: Int, viewportH: Int, blurred: Int) {

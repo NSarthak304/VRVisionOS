@@ -208,6 +208,10 @@ flowchart LR
   icons on black discs. The phone app uses the same look. Turn off **Arise look** in Home's options to get the
   visionOS glass back. Dot-matrix font: [Doto](https://fonts.google.com/specimen/Doto), SIL Open Font License
   ([licence](docs/licenses/Doto-OFL.txt)).
+- **Arise HUD:** on top of the Arise look, windows get a cyan hologram edge with brighter corner brackets,
+  faint scan lines, a slow light sweep and a flicker as they open. In the headset a dot-matrix readout along the
+  top shows the time, battery, mode and the AI that answers. **Hologram effects** and **HUD readout** switch them
+  off; Reduce motion stops the sweep and flicker.
 - **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
   never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
   scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.

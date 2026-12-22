@@ -151,7 +151,7 @@ object Shaders {
      */
     const val GLASS = ES + PRECISION + ROUNDED + """
         uniform sampler2D uBlur; uniform vec2 uViewport; uniform vec2 uSize; uniform float uRadius;
-        uniform int uQuality; uniform float uFocus; uniform float uAlpha;
+        uniform int uQuality; uniform float uFocus; uniform float uAlpha; uniform float uDark;
         in vec2 vUv; out vec4 color;
         void main() {
             float d = rounded(vUv, uSize, uRadius);
@@ -180,9 +180,15 @@ object Shaders {
                 base = mix(vivid, vec3(0.19, 0.19, 0.20), 0.42 + 0.30 * light) + 0.06;
             }
             float line = smoothstep(-0.006, -0.0015, d);
-            base += line * (0.10 + 0.42 * lit) + pow(edge, 3.0) * 0.08 * (0.4 + lit);
-            if (uQuality > 0) base += 0.075 * smoothstep(0.30, 0.0, abs(vUv.x * 0.55 + (1.0 - vUv.y) - 0.30));
-            base += uFocus * (0.07 + line * 0.25);
+            if (uDark > 0.5) {
+                // Arise: near-black with a hint of what is behind, an even thin grey line, white when in use.
+                base = mix(base, vec3(0.035, 0.035, 0.04), 0.86);
+                base += line * (0.20 + uFocus * 0.55) + uFocus * 0.02;
+            } else {
+                base += line * (0.10 + 0.42 * lit) + pow(edge, 3.0) * 0.08 * (0.4 + lit);
+                if (uQuality > 0) base += 0.075 * smoothstep(0.30, 0.0, abs(vUv.x * 0.55 + (1.0 - vUv.y) - 0.30));
+                base += uFocus * (0.07 + line * 0.25);
+            }
             float a = alpha * (uQuality > 0 ? 0.975 : 0.99) * uAlpha;
             color = vec4(base * a, a);
         }

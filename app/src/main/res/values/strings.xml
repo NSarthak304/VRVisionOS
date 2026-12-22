@@ -126,6 +126,9 @@
     <string name="camera_dark">Too dark to see your hands. Turn on the Flashlight in Control Center, or add some light.</string>
     <string name="compact_bars">Simple window bars</string>
     <string name="title_strips">Title strips</string>
+    <string name="arise_look">Arise look</string>
+    <string name="arise_look_on">Arise look on: black, white and red, with dot-matrix numbers.</string>
+    <string name="arise_look_off">Glass look on: the calm visionOS style.</string>
     <string name="hide_corners">Corners on look</string>
     <string name="cut">Cut</string>
     <string name="undo">Undo</string>

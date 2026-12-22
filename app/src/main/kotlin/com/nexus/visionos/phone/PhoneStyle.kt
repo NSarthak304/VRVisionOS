@@ -17,16 +17,19 @@ import android.widget.Switch
 import android.widget.TextView
 import androidx.core.widget.doAfterTextChanged
 
-/** The look of the phone screens: dark glass cards, large touch targets, mirrored for Arabic. */
+/**
+ * The look of the phone screens, in the spirit of Nothing's phones: true black, flat dark cards with a
+ * thin line, white text, one red accent and dot-matrix headings. Large touch targets throughout.
+ */
 object PhoneColors {
-    val TOP = Color.parseColor("#111A33")
-    val BOTTOM = Color.parseColor("#07090F")
-    val CARD = Color.parseColor("#1AFFFFFF")
-    val EDGE = Color.parseColor("#2EFFFFFF")
+    val TOP = Color.BLACK
+    val BOTTOM = Color.BLACK
+    val CARD = Color.parseColor("#141414")
+    val EDGE = Color.parseColor("#2C2C2C")
     val TEXT = Color.WHITE
-    val SOFT = Color.parseColor("#B9C2DC")
-    val ACCENT = Color.parseColor("#7AA2FF")
-    val ON_ACCENT = Color.parseColor("#08102A")
+    val SOFT = Color.parseColor("#A6A6A6")
+    val ACCENT = Color.parseColor("#D71921")
+    val ON_ACCENT = Color.WHITE
     val GOOD = Color.parseColor("#6FE3A1")
     val WARN = Color.parseColor("#FFC66B")
 }
@@ -55,13 +58,19 @@ fun Context.text(value: CharSequence, size: Float = 15f, color: Int = PhoneColor
         it.setPadding(0, px(3), 0, px(3))
     }
 
-fun LinearLayout.heading(value: CharSequence) = context.text(value, 28f, bold = true).also {
+/** Doto, an open dot-matrix font (SIL Open Font License), used for headings and big numbers. */
+fun Context.dotFont(): Typeface = com.nexus.visionos.xr.Look.dots(this)
+
+fun LinearLayout.heading(value: CharSequence) = context.text(value, 30f).also {
+    it.typeface = context.dotFont()
+    it.letterSpacing = 0.06f
     it.setPadding(0, context.px(8), 0, context.px(10))
     it.isAccessibilityHeading = true
     addView(it)
 }
 
-fun LinearLayout.section(value: CharSequence) = context.text(value, 18f, bold = true).also {
+fun LinearLayout.section(value: CharSequence) = context.text(value, 15f, PhoneColors.SOFT, bold = true).also {
+    it.letterSpacing = 0.04f
     it.setPadding(0, context.px(14), 0, context.px(4))
     it.isAccessibilityHeading = true
     addView(it)
@@ -73,7 +82,7 @@ fun LinearLayout.body(value: CharSequence, color: Int = PhoneColors.SOFT, size: 
 /** A rounded glass panel. */
 fun LinearLayout.card(build: LinearLayout.() -> Unit): LinearLayout = LinearLayout(context).also {
     it.orientation = LinearLayout.VERTICAL
-    it.background = context.rounded(PhoneColors.CARD, 22, PhoneColors.EDGE)
+    it.background = context.rounded(PhoneColors.CARD, 18, PhoneColors.EDGE)
     it.setPadding(context.px(16), context.px(12), context.px(16), context.px(12))
     it.build()
     addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = context.px(10) })

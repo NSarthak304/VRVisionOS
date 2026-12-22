@@ -64,8 +64,13 @@ internal fun home(context: Context, shell: Shell): SpatialApp {
         indicator.text = (pages.indices).joinToString("  ") { if (it == page) "●" else "○" }
     }
     val view = context.vertical {
+        if (Look.arise) addView(android.widget.TextClock(context).apply {
+            format12Hour = "h:mm"; format24Hour = "HH:mm"
+            textSize = 22f; setTextColor(-1); gravity = Gravity.CENTER
+            dotMatrix()
+        }, LinearLayout.LayoutParams(-1, context.px(34)))
         status = text(size = 12f).apply { gravity = Gravity.CENTER; maxLines = 2 }
-        status.layoutParams = LinearLayout.LayoutParams(-1, context.px(40))
+        status.layoutParams = LinearLayout.LayoutParams(-1, context.px(if (Look.arise) 30 else 40))
         grid = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; clipChildren = false }
         addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
         // As tall as the status line, so the middle row is centred in the window.
@@ -346,6 +351,9 @@ internal fun settingsApp(context: Context, shell: Shell): SpatialApp {
         row(height = context.px(46)) {
             switchOption(R.string.title_strips, { !settings.noTitleStrip }) { settings.noTitleStrip = !settings.noTitleStrip }
             switchOption(R.string.hide_corners, { settings.hideCorners }) { settings.hideCorners = !settings.hideCorners }
+        }
+        row(height = context.px(46)) {
+            switchOption(R.string.arise_look, { settings.ariseLook }) { shell.setAriseLook(!settings.ariseLook) }
         }
         text(context.getString(R.string.vr_box_help), 11f).alpha = 0.7f
         fun LinearLayout.stepper(label: () -> String, less: () -> Unit, more: () -> Unit) = row(height = context.px(46)) {

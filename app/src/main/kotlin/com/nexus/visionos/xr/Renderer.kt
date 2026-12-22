@@ -105,6 +105,8 @@ class Scene(
     val lookedAt: Set<Int> = emptySet(),
     /** Solid 3D objects, and the height each one's shadow falls at. */
     val bodies: List<Body> = emptyList(),
+    /** The Arise look: windows are near-black with a thin line round them. */
+    val dark: Boolean = false,
     val grounds: Map<Int, Float> = emptyMap()
 )
 
@@ -693,6 +695,7 @@ class XrRenderer(
         glassProgram.set("uQuality", s.quality)
         glassProgram.set("uFocus", focus)
         glassProgram.set("uAlpha", alpha)
+        glassProgram.set("uDark", if (s.dark) 1f else 0f)
     }
 
     private fun drawWindow(s: Scene, win: SpatialWindow, viewportW: Int, viewportH: Int, blurred: Int) {

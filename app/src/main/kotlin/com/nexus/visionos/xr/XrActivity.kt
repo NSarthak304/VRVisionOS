@@ -312,6 +312,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         settings = XrSettings(this)
+        Look.arise = settings.ariseLook
         feedback = Feedback(this, settings)
         stereo = intent.getBooleanExtra(EXTRA_HEADSET, false)
         beginStart()
@@ -1099,7 +1100,7 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
             noTitleStrip = settings.noTitleStrip, hideCorners = settings.hideCorners,
             lookedAt = controller.hovered().mapTo(HashSet()) { it.windowId } +
                 windows.windows.filter { controller.isHeld(it.id) }.map { it.id },
-            bodies = bodies,
+            bodies = bodies, dark = settings.ariseLook,
             grounds = bodies.associate { it.id to physics.supportUnder(it.position, it.radius) }
         )
     }
@@ -3353,6 +3354,15 @@ class XrActivity : ComponentActivity(), Shell, InteractionListener, AirActions {
     }
 
     override fun nextMode() = setMode((settings.mode + 1) % 3)
+
+    override fun setAriseLook(on: Boolean) {
+        if (on == settings.ariseLook) return
+        settings.ariseLook = on
+        Look.arise = on
+        say(getString(if (on) R.string.arise_look_on else R.string.arise_look_off), 4000)
+        // Every window is drawn again in the new look; the layout comes back as it was.
+        gl.postDelayed({ if (!isFinishing) recreate() }, 700)
+    }
 
     /** The floor and tables come from the room scan in Walk mode; elsewhere a seated floor is assumed. */
     private fun stepObjects(dt: Float) {

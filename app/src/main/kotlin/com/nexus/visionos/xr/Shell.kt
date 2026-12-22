@@ -126,6 +126,8 @@ interface Shell {
     /** Steps Sit, Walk, Drive. */
     fun nextMode()
     fun setMode(mode: Int)
+    /** Switches between the Arise look and the visionOS glass; open windows are rebuilt in it. */
+    fun setAriseLook(on: Boolean)
     /** 3D objects: only these feel gravity. */
     fun addObject(shape: com.nexus.xr.BodyShape)
     fun clearObjects()

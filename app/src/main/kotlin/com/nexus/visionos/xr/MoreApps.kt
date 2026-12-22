@@ -333,7 +333,7 @@ internal fun converterApp(context: Context, shell: Shell): SpatialApp {
             iconKey(R.drawable.ic_ui_converter) { from = to.also { to = from }; update() }
             toButton = key("") { to = (to + 1) % units().size; update() }
         }
-        result = text("", 24f).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_LTR }
+        result = text("", 24f).apply { gravity = Gravity.CENTER; textDirection = View.TEXT_DIRECTION_LTR; dotMatrix() }
         for (digits in listOf("123456", "7890.")) row(1f) {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
             for (c in digits) key(c.toString()) { input.append(c.toString()) }

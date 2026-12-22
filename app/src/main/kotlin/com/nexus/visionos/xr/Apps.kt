@@ -91,7 +91,7 @@ private fun calculator(context: Context): SpatialApp {
     lateinit var display: TextView
     val view = context.vertical {
         past = text(size = 12f)
-        display = text("0", 28f).also { it.gravity = Gravity.END; it.textDirection = View.TEXT_DIRECTION_LTR }
+        display = text("0", 28f).also { it.gravity = Gravity.END; it.textDirection = View.TEXT_DIRECTION_LTR; it.dotMatrix() }
         fun show() { display.text = expression.ifEmpty { "0" } }
         val rows = listOf(
             listOf("sin(", "cos(", "tan(", "sqrt(", "^"), listOf("ln(", "log(", "(", ")", "π"),
@@ -141,8 +141,9 @@ private fun clock(context: Context, shell: Shell): SpatialApp {
         addView(TextClock(context).apply {
             format12Hour = "h:mm:ss a"; format24Hour = "HH:mm:ss"
             textSize = 40f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            dotMatrix()
         })
-        watch = text(size = 26f)
+        watch = text(size = 26f).also { it.dotMatrix() }
         row(1f) {
             key(context.getString(R.string.stopwatch_toggle)) {
                 if (startedAt == 0L) startedAt = SystemClock.elapsedRealtime()
@@ -150,7 +151,7 @@ private fun clock(context: Context, shell: Shell): SpatialApp {
             }
             key(context.getString(R.string.reset)) { startedAt = 0; elapsed = 0 }
         }
-        timer = text(size = 26f)
+        timer = text(size = 26f).also { it.dotMatrix() }
         row(1f) {
             for (minutes in listOf(1, 5, 10, 25)) key("$minutes′") { shell.setTimer(minutes) }
             iconKey(R.drawable.ic_ui_close) { shell.setTimer(0) }

@@ -137,6 +137,8 @@ class XrSettings(context: Context) {
     var compactBars by Bool(true)
     /** No title strip above each window, as on visionOS. */
     var noTitleStrip by Bool(true)
+    /** The Arise look (black, white and red, dot-matrix numbers). Off brings back the visionOS glass. */
+    var ariseLook by Bool(true)
     /** Resize corners appear only on the window being looked at. */
     var hideCorners by Bool(true)
     var poke by Bool(false)

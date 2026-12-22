@@ -203,6 +203,11 @@ flowchart LR
 - **Room scan (Walk mode):** ARCore finds walls, floor, ceiling and tables as you look around. Open windows
   are pinned flat to the wall (or ceiling) they face as soon as a wall is found, and stay there until you
   unlock them. Scan room says what was found; Pin to walls pins again. Say “scan room” or “pin to walls”.
+- **Arise look:** true black panels with a thin line round them, white text, one red accent and dot-matrix
+  numbers (clock, calculator, timers, converter), in the spirit of Nothing's phones. Home icons are white line
+  icons on black discs. The phone app uses the same look. Turn off **Arise look** in Home's options to get the
+  visionOS glass back. Dot-matrix font: [Doto](https://fonts.google.com/specimen/Doto), SIL Open Font License
+  ([licence](docs/licenses/Doto-OFL.txt)).
 - **3D Objects and gravity:** add solid cubes and balls to your room. Gravity pulls only on these 3D objects,
   never on windows or other flat panels. They fall, bounce and come to rest on the floor, or on a table the room
   scan found. Pinch one (or look at it and tap in the headset) to pick it up; let go while moving to throw it.

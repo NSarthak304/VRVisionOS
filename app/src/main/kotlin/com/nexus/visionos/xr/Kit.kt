@@ -27,6 +27,69 @@ object Motion {
 internal fun Context.px(dp: Int) = (dp * resources.displayMetrics.density).toInt()
 
 /**
+ * The Arise look: true black, white text, one red accent and dot-matrix numbers, in the spirit of
+ * Nothing's phones. Off, the calm visionOS glass comes back.
+ */
+object Look {
+    @Volatile var arise = true
+    const val RED = 0xFFD71921.toInt()
+    const val FILL = 0x161616
+    const val LINE = 0x3C3C3C
+    @Volatile private var dots: android.graphics.Typeface? = null
+
+    /** Doto, an open dot-matrix font (SIL Open Font License), at a bold weight so it reads through lenses. */
+    fun dots(context: Context): android.graphics.Typeface = dots ?: runCatching {
+        android.graphics.Typeface.Builder(context.assets, "fonts/doto.ttf").setFontVariationSettings("'wght' 800").build()
+    }.getOrDefault(android.graphics.Typeface.MONOSPACE).also { dots = it }
+}
+
+/** Shows numbers in the dot-matrix face when the Arise look is on. */
+internal fun TextView.dotMatrix(): TextView {
+    if (Look.arise) {
+        typeface = Look.dots(context)
+        letterSpacing = 0.06f
+    }
+    return this
+}
+
+/** A flat Arise control: a near-black body and a thin line round it. */
+class MatrixKey(
+    private val fill: Int = Look.FILL, private val fillAlpha: Int = 0xD8,
+    private val line: Int = Look.LINE, private val lineWidth: Float = 2f,
+    /** Negative means a full capsule or circle. */
+    private val radius: Float = -1f
+) : Drawable() {
+    private val body = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val rect = RectF()
+    private var opacity = 255
+
+    override fun draw(canvas: Canvas) {
+        rect.set(bounds)
+        rect.inset(lineWidth, lineWidth)
+        if (rect.width() <= 0 || rect.height() <= 0) return
+        val r = if (radius < 0) min(rect.width(), rect.height()) / 2 else min(radius, rect.height() / 2)
+        body.color = ((fillAlpha * opacity / 255) shl 24) or (fill and 0xFFFFFF)
+        canvas.drawRoundRect(rect, r, r, body)
+        edge.color = ((0xFF * opacity / 255) shl 24) or (line and 0xFFFFFF)
+        edge.strokeWidth = lineWidth
+        canvas.drawRoundRect(rect, r, r, edge)
+    }
+
+    override fun setAlpha(alpha: Int) { opacity = alpha; invalidateSelf() }
+    override fun setColorFilter(filter: ColorFilter?) {}
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
+/** Resting, looked-at and pressed looks of an Arise control. A coloured [accent] marks the active one in red. */
+internal fun matrixStates(accent: Boolean, radius: Float, width: Float = 2f): Drawable = StateListDrawable().apply {
+    addState(intArrayOf(android.R.attr.state_pressed), MatrixKey(0x2A2A2A, 0xF0, Look.RED, width * 1.4f, radius))
+    addState(intArrayOf(android.R.attr.state_hovered), MatrixKey(0x202020, 0xE8, 0xFFFFFF, width * 1.2f, radius))
+    addState(intArrayOf(), MatrixKey(Look.FILL, 0xD8, if (accent) Look.RED else Look.LINE, width, radius))
+}
+
+/**
  * Liquid glass surface for controls inside windows: a translucent body, a light rim that is
  * brightest at the top, and a soft reflection. Draws without blur, so it stays cheap.
  */
@@ -76,7 +139,8 @@ class LiquidGlass(
 }
 
 /** Resting, aimed-at and pressed looks. */
-fun glassStates(tint: Int = 0xFFFFFF, body: Int = 0x26, radius: Float = -1f): Drawable = StateListDrawable().apply {
+fun glassStates(tint: Int = 0xFFFFFF, body: Int = 0x26, radius: Float = -1f): Drawable =
+    if (Look.arise) matrixStates(tint and 0xFFFFFF != 0xFFFFFF, radius) else StateListDrawable().apply {
     addState(intArrayOf(android.R.attr.state_pressed), LiquidGlass(tint, body + 0x4C, 0xF0, radius))
     addState(intArrayOf(android.R.attr.state_hovered), LiquidGlass(tint, body + 0x2C, 0xE0, radius))
     addState(intArrayOf(), LiquidGlass(tint, body, 0x86, radius))
@@ -156,7 +220,7 @@ internal fun LinearLayout.iconKey(
 
 /** A small round coloured icon for a row in a list, matching the ones on Home. */
 internal fun Context.discIcon(icon: Int, colours: IntArray, size: Int): Drawable {
-    val disc = android.graphics.drawable.GradientDrawable(
+    val disc: Drawable = if (Look.arise) MatrixKey(lineWidth = px(1).toFloat()) else android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colours
     ).apply { shape = android.graphics.drawable.GradientDrawable.OVAL }
     return android.graphics.drawable.LayerDrawable(arrayOf(disc, getDrawable(icon)!!.mutate())).apply {
@@ -177,8 +241,10 @@ internal fun TextView.leadingIcon(icon: Drawable?) {
 
 /** A round coloured app icon with its name under it, as used on Home. */
 internal fun Context.appIcon(icon: Int, label: String, colours: IntArray, size: Int, click: () -> Unit): View {
+    val arise = Look.arise
     val disc = FrameLayout(this).apply {
-        background = android.graphics.drawable.LayerDrawable(
+        // Arise: a line icon on a black disc with a thin grey ring. Glass: a coloured gradient disc.
+        background = if (arise) MatrixKey(fillAlpha = 0xF0, lineWidth = px(1).toFloat() * 1.5f) else android.graphics.drawable.LayerDrawable(
             arrayOf(
                 android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colours
@@ -198,7 +264,11 @@ internal fun Context.appIcon(icon: Int, label: String, colours: IntArray, size: 
         setOnClickListener { click() }
         // The disc follows the item's pressed and hovered state.
         disc.isDuplicateParentStateEnabled = true
-        disc.foreground = StateListDrawable().apply {
+        disc.foreground = if (arise) StateListDrawable().apply {
+            val w = px(1).toFloat() * 2f
+            addState(intArrayOf(android.R.attr.state_pressed), MatrixKey(0xFFFFFF, 0x18, Look.RED, w))
+            addState(intArrayOf(android.R.attr.state_hovered), MatrixKey(0xFFFFFF, 0x10, 0xFFFFFF, w))
+        } else StateListDrawable().apply {
             addState(intArrayOf(android.R.attr.state_pressed), LiquidGlass(bodyAlpha = 0x50, rimAlpha = 0xFF))
             addState(intArrayOf(android.R.attr.state_hovered), LiquidGlass(bodyAlpha = 0x24, rimAlpha = 0xFF))
         }
@@ -227,7 +297,8 @@ internal fun editor(context: Context) = EditText(context).apply {
     showSoftInputOnFocus = false // typing comes from the spatial keyboard
     setTextColor(-1)
     setHintTextColor(0x99FFFFFF.toInt())
-    background = LiquidGlass(0x000000, 0x4A, 0x66, context.px(16).toFloat())
+    background = if (Look.arise) MatrixKey(0x000000, 0xC0, Look.LINE, context.px(1).toFloat(), context.px(12).toFloat())
+    else LiquidGlass(0x000000, 0x4A, 0x66, context.px(16).toFloat())
     setPadding(context.px(12), context.px(8), context.px(12), context.px(8))
 }
 
